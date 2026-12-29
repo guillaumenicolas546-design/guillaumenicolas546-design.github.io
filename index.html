@@ -225,7 +225,8 @@ body.nuit #phone{filter:brightness(.75);}
     </div>
     <div id="scene"></div>
     <div id="ptext" data-testid="inter-texte"></div>
-    <label class="randline"><input type="checkbox" id="rand" data-testid="rand" checked onchange="S.randMode=this.checked;save()"/> En mode simple, le choix est tiré au hasard à la fin de la voix</label>
+    <div class="pctl" id="inter-bar" style="display:none"><span class="t" id="itcur">00:00</span><input type="range" id="ibar" min="0" max="100" value="0" disabled/><span class="t" id="ittot">00:00</span></div>
+    <label class="randline"><input type="checkbox" id="rand" data-testid="rand" checked onchange="S.randMode=this.checked;save(); if(interState) renderNode();"/> En mode simple, pas de choix : une barre de lecture et la suite est tirée au hasard à la fin de la voix</label>
     <div id="choix"></div>
     <div style="height:12px"></div>
   </section>
@@ -638,14 +639,20 @@ function renderNode(){
   $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
   $('ptext').textContent=n.texte;
   if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
-  $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>';
+  const simple = S.randMode && n.choix.length>0;
+  $('inter-bar').style.display = simple ? 'flex' : 'none';
+  $('choix').style.display = simple ? 'none' : 'block';
+  $('choix').innerHTML = simple ? '' : '<div class="empty">🎧 écoute l\'histoire…</div>';
   playNodeAudio(n);
 }
 function onNodeEnded(n){
   if(!interState || n._ended) return;
   if(interState.ep.nodes[interState.node]!==n) return;
   n._ended=true;
-  if(S.randMode && n.choix.length>1){ autoRand(n); return; } // mode simple : tirage à la fin de la voix
+  if(S.randMode && n.choix.length>0){ // mode simple : enchaînement automatique à la fin de la voix
+    const ch = n.choix.length>1 ? n.choix[Math.floor(Math.random()*n.choix.length)] : n.choix[0];
+    interState.node=ch.to; renderNode(); return;
+  }
   revealChoices(n);
 }
 function revealChoices(n){
@@ -666,20 +673,35 @@ function revealChoices(n){
     c.appendChild(b);
   }
 }
+let interTick=null, interDur=0, interStart=0;
+function startInterBar(dur){
+  stopInterBar();
+  interDur=Math.max(1,dur); interStart=Date.now();
+  $('ittot').textContent=fmt(interDur);
+  $('ibar').value=0; $('itcur').textContent='00:00';
+  interTick=setInterval(()=>{
+    const el=(Date.now()-interStart)/1000;
+    $('ibar').value=Math.min(100, 100*el/interDur);
+    $('itcur').textContent=fmt(Math.min(el, interDur));
+  },250);
+}
+function stopInterBar(){ clearInterval(interTick); }
 function playNodeAudio(n){
   const ep=interState.ep;
   const done=()=>onNodeEnded(n);
   const voice=S.voices[ep.id];
-  if(voice){ audio.src=voice; audio.onended=done; audio.play().catch(()=>{}); return; }
-  if(n.audioUrl){ audio.src=n.audioUrl; audio.onended=done; audio.play().catch(()=>{}); return; }
-  if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ audio.src=u; audio.onended=done; audio.play().catch(()=>{}); }); return; }
+  if(voice){ audio.src=voice; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||ep.duree||0); audio.play().catch(()=>{}); startInterBar(ep.duree||0); return; }
+  if(n.audioUrl){ audio.src=n.audioUrl; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||0); audio.play().catch(()=>{}); startInterBar(n.duree||0); return; }
+  if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ audio.src=u; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||0); audio.play().catch(()=>{}); startInterBar(0); }); return; }
   // démo : synthèse vocale, fin détectée via onend, avec repli temporel
   speakNode(n.texte, done);
   clearTimeout(window._rt);
-  window._rt=setTimeout(done, Math.max(1200, Math.min(6000, (n.texte||'').length*30)));
+  const delay=Math.max(1200, Math.min(6000, (n.texte||'').length*30));
+  window._rt=setTimeout(done, delay);
+  startInterBar(delay/1000);
 }
 function autoRand(n){ if(interState && S.randMode && n.choix.length>1){ const ch=n.choix[Math.floor(Math.random()*n.choix.length)]; interState.node=ch.to; renderNode(); } }
-function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} clearTimeout(window._rt); show('s-serie'); }
+function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} clearTimeout(window._rt); stopInterBar(); show('s-serie'); }
 
 /* ===================== MINUTEUR ===================== */
 const IH=44; let selH=1, selM=30, timerTarget=null, timerFromHome=false;
