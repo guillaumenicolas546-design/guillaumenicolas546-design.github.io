@@ -81,6 +81,7 @@ input[type=range]{flex:1;accent-color:#cfcfe6;}
 .chitem img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;pointer-events:none;}
 .chitem svg{width:100%;height:auto;pointer-events:none;}
 .chitem>span{pointer-events:none;}
+.chitem .chlab{display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;font-weight:800;line-height:1.25;min-height:100px;padding:4px;}
 .chitem.center{transform:scale(1.07);box-shadow:0 0 0 3px var(--accent);}
 .randline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:6px 0 2px;}
 .set{display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid #33335a;cursor:pointer;}
@@ -285,7 +286,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Histoires — version 1.1.1</div>
+    <div class="ver" id="ver-label">Histoires — version 1.1.2</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -377,7 +378,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.1.1'
+  APP_VERSION: '1.1.2'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -686,7 +687,10 @@ function onNodeEnded(n){
 }
 /* Carrousel d'icônes (images) défilant de droite à gauche. La voix annonce chaque icône arrêtée au centre. */
 let carState=null;
-function icSrc(ch){ // "choix/cabane.jpg" -> data-URI embarquée si dispo, sinon le chemin tel quel (fichier à côté de l'app ou URL Drive)
+/* Correspondance label -> image embarquée, pour les histoires Drive dont les choix n'ont pas de champ ic. */
+const CHOIX_LABEL = { 'Une cabane':'cabane', 'Une voiture':'voiture', 'Un robot':'robot', 'Une fenêtre ronde':'fenetre-ronde', 'Un toboggan':'toboggan', 'Continuer':'continuer', 'Une décapotable':'decapotable', 'Un camion de pompiers':'camion-pompiers', "Partir à l'aventure":'aventure', 'Aller manger des glaces':'glaces', 'Sauver le chat du voisin':'sauver-chat', 'Arroser le jardin de mamie':'arroser-jardin', 'Lui apprendre à danser':'danser', 'Lui demander de ranger le grenier':'ranger', 'Recommencer le rangement':'ranger', 'Une valse lente':'valse', 'Le moonwalk':'moonwalk', 'Lui pardonner':'pardonner', "Rejouer l'histoire":'rejouer' };
+function icSrc(ch){ // "choix/cabane.jpg" -> data-URI embarquée si dispo, sinon label -> image embarquée, sinon le chemin tel quel (fichier à côté de l'app ou URL Drive)
+  if(!ch.ic && ch.label && typeof CHOIX_IMG!=='undefined'){ const slug=CHOIX_LABEL[ch.label]; if(slug && CHOIX_IMG[slug]) return CHOIX_IMG[slug]; }
   if(!ch.ic) return '';
   if(/^data:image\//.test(ch.ic) || /^https?:/.test(ch.ic)) return ch.ic;
   const m = typeof CHOIX_IMG!=='undefined' && ch.ic.match(/choix\/([\w-]+)\.(jpg|png)$/i);
@@ -722,6 +726,7 @@ function revealChoices(n){
     if(src && (/^data:image\//.test(src) || /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(src))) b.innerHTML='<img src="'+src+'" alt="">';
     else if(ch.ic && ch.ic.indexOf('<')===0) b.innerHTML=ch.ic;
     else if(ch.ic) b.innerHTML='<span style="font-size:46px">'+ch.ic+'</span>';
+    else if(ch.label) b.innerHTML='<span class="chlab">'+esc(ch.label)+'</span>';
     else b.innerHTML='<span style="font-size:46px">⭐</span>';
     b.onclick=()=>{
       if(!carState || !carState.car.isConnected) return;
