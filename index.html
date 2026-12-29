@@ -14,7 +14,11 @@
 body{margin:0;background:#14142a;font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--txt);display:flex;justify-content:center;padding:16px;}
 #phone{position:relative;width:100%;max-width:430px;background:var(--bg);border-radius:28px;min-height:780px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.5);}
 .screen{display:none;flex-direction:column;flex:1;padding:18px 18px 0;overflow-y:auto;}
-.screen.on{display:flex;}
+.screen.on{display:flex;animation:scrIn .45s ease;}
+@keyframes scrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+.fadein{animation:fadeUp .5s ease;}
 h1{font-size:26px;font-weight:800;margin:14px 0 4px;}
 h2{font-size:15px;font-weight:700;margin:18px 0 10px;color:#e8e8f5;}
 .sub{color:var(--muted);font-size:14px;margin:0 0 14px;}
@@ -66,6 +70,7 @@ body.enfant #nav{display:none !important;}
 input[type=range]{flex:1;accent-color:#cfcfe6;}
 #bigbtn{width:96px;height:96px;border-radius:50%;border:none;margin:18px auto 8px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
 #bigbtn.play{background:var(--green);}#bigbtn.pause{background:#5a5a78;}
+#ibtn.play{background:var(--green);}#ibtn.pause{background:#5a5a78;}
 #bigbtn svg{width:44px;height:44px;fill:#fff;}
 .xbtn{background:var(--red);}
 #scene{width:100%;border-radius:18px;overflow:hidden;background:#000;min-height:140px;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;}
@@ -75,9 +80,9 @@ input[type=range]{flex:1;accent-color:#cfcfe6;}
 .choix .chic svg{width:30px;height:30px;}
 .choix.alt{background:#8ecae6;}
 .choix.rand{background:#c39bd3;}
-.carrousel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 27% 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.carrousel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 20% 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
 .carrousel::-webkit-scrollbar{display:none;}
-.chitem{flex:0 0 46%;max-width:46%;scroll-snap-align:center;border:none;background:var(--card);border-radius:22px;padding:12px;cursor:pointer;transition:transform .2s,box-shadow .2s;}
+.chitem{flex:0 0 100%;max-width:100%;scroll-snap-align:center;animation:popIn .45s ease backwards;border:none;background:var(--card);border-radius:22px;padding:12px;cursor:pointer;transition:transform .2s,box-shadow .2s;}
 .chitem img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;pointer-events:none;}
 .chitem svg{width:100%;height:auto;pointer-events:none;}
 .chitem>span{pointer-events:none;}
@@ -266,12 +271,12 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="topbar">
       <span style="font-weight:800;font-size:14px;">Histoire à choix (mode interactif)</span>
       <div class="icons">
-        <button class="ico" data-testid="inter-back" onclick="closeInter()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="ico xbtn" data-testid="inter-back" title="Quitter" onclick="closeInter()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
     </div>
     <div id="scene"></div>
     <div id="ptext" data-testid="inter-texte"></div>
-    <div class="pctl" id="inter-bar" style="display:none"><span class="t" id="itcur">00:00</span><input type="range" id="ibar" min="0" max="100" value="0" disabled/><span class="t" id="ittot">00:00</span></div>
+    <div class="pctl" id="inter-bar" style="display:none;margin-top:10px;"><button id="ibtn" class="play" data-testid="inter-play" onclick="toggleInterPlay()" style="width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 44px;"><svg viewBox="0 0 24 24" id="iicon" width="22" height="22" fill="#fff"><path d="M8 5l12 7-12 7z"/></svg></button><span class="t" id="itcur">00:00</span><input type="range" id="ibar" data-testid="ibar" min="0" max="100" value="0" oninput="seekInter(this.value)"/><span class="t" id="ittot">00:00</span></div>
     <div id="choix"></div>
     <div style="height:12px"></div>
   </section>
@@ -326,7 +331,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Histoires — version 1.2.2</div>
+    <div class="ver" id="ver-label">Histoires — version 1.2.3</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -419,7 +424,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.2'
+  APP_VERSION: '1.2.3'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -737,16 +742,21 @@ function renderNode(){
   $('scene').style.cssText=cov+';min-height:140px;';
   $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
   $('ptext').textContent=n.texte;
+  ['scene','ptext'].forEach(id=>{ const el=$(id); el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); });
   if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
   $('inter-bar').style.display='';
   $('choix').style.display='block';
   $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>';
+  interPlaying=true; setInterBtn();
   playNodeAudio(n);
 }
 function onNodeEnded(n){
   if(!interState || n._ended) return;
   if(interState.ep.nodes[interState.node]!==n) return;
   n._ended=true;
+  stopInterBar();
+  try{ $('ibar').value=$('ibar').max||100; }catch(e){}
+  interPlaying=false; setInterBtn();
   revealChoices(n);
 }
 /* Carrousel d'icônes (images) défilant de droite à gauche. La voix annonce chaque icône arrêtée au centre. */
@@ -794,7 +804,7 @@ function revealChoices(n){
   carState={car, items, idx:-1, presenting:true};
   items.forEach((ch,i)=>{
     const b=document.createElement('button');
-    b.className='chitem'; b.dataset.to=ch.to; b.dataset.i=i;
+    b.className='chitem'; b.dataset.to=ch.to; b.dataset.i=i; b.style.animationDelay=(i*90)+'ms';
     const src=icSrc(ch);
     if(src && (/^data:image\//.test(src) || /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(src))) b.innerHTML='<img src="'+src+'" alt="">';
     else if(ch.ic && ch.ic.indexOf('<')===0) b.innerHTML=ch.ic;
@@ -822,39 +832,54 @@ function revealChoices(n){
   car.addEventListener('pointerdown',()=>{ if(carState) carState.presenting=false; },{passive:true}); // défilement manuel : on arrête la présentation auto
   presentCar(0);
 }
-let interTick=null, interDur=0, interStart=0;
-function startInterBar(dur){
+let interTick=null, interDur=0, interStart=0, interMode='wall', interEl=0, interPlaying=false;
+function startInterBar(dur, mode){
   stopInterBar();
-  interDur=Math.max(1,dur); interStart=Date.now();
+  interDur=Math.max(1,dur||0); interMode=mode||'wall'; interStart=Date.now(); interEl=0;
   $('ittot').textContent=fmt(interDur);
-  $('ibar').value=0; $('itcur').textContent='00:00';
-  interTick=setInterval(()=>{
-    const el=(Date.now()-interStart)/1000;
-    $('ibar').value=Math.min(100, 100*el/interDur);
-    $('itcur').textContent=fmt(Math.min(el, interDur));
-  },250);
+  $('ibar').max=Math.max(1,Math.round(interDur)); $('ibar').value=0; $('itcur').textContent='00:00';
+  interTick=setInterval(interTickFn,250); interTickFn();
+}
+function interTickFn(){
+  let el;
+  if(interMode==='audio' && audio.src){ el=audio.currentTime||0; if(audio.duration){ interDur=audio.duration; $('ittot').textContent=fmt(interDur); $('ibar').max=Math.max(1,Math.round(interDur)); } }
+  else el=(Date.now()-interStart)/1000;
+  interEl=Math.min(el, interDur);
+  $('ibar').value=Math.round(interEl); $('itcur').textContent=fmt(interEl);
 }
 function stopInterBar(){ clearInterval(interTick); }
+function seekInter(v){
+  v=+v;
+  if(interMode==='audio' && audio.src && audio.duration){ audio.currentTime=Math.min(v, audio.duration); }
+  else interStart=Date.now()-v*1000;
+  interEl=v; $('ibar').value=Math.round(v); $('itcur').textContent=fmt(v);
+}
+function setInterBtn(){ const b=$('ibtn'); if(!b) return; b.className=interPlaying?'pause':'play'; $('iicon').innerHTML=interPlaying?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>'; }
+function toggleInterPlay(){
+  interPlaying=!interPlaying; setInterBtn();
+  if(interMode==='audio' && audio.src){ if(interPlaying) audio.play().catch(()=>{}); else audio.pause(); }
+  else { interStart=Date.now()-interEl*1000; try{ if(interPlaying){ speechSynthesis.resume&&speechSynthesis.resume(); } else { speechSynthesis.pause&&speechSynthesis.pause(); } }catch(e){} }
+}
 /* Lecture d'un fichier audio avec filets de sécurité : si play() est refusé (autoplay bloqué) on retombe sur la synthèse vocale ; si aucune donnée n'arrive en 4 s (blob cassé) on considère la lecture terminée. Dans tous les cas, done() est appelé à la vraie fin (onended/onerror) ou au pire via le repli. */
-function playAudioSrc(u, fallbackText, done, onDur){
+function playAudioSrc(u, fallbackText, done, onDur, onFallback){
   audio.src=u; audio.onended=done; audio.onerror=done;
   if(onDur) audio.onloadedmetadata=()=>onDur(audio.duration||0);
   let used=false;
-  audio.play().catch(()=>{ if(used) return; used=true; speakNode(fallbackText||'', done); });
+  audio.play().catch(()=>{ if(used) return; used=true; if(onFallback) onFallback(); speakNode(fallbackText||'', done); });
   setTimeout(()=>{ if(!used && audio.readyState===0 && !audio.ended){ used=true; done(); } }, 4000);
 }
 function playNodeAudio(n){
   const ep=interState.ep;
   const done=()=>onNodeEnded(n);
   const voice=S.voices[ep.id];
-  if(voice){ playAudioSrc(voice, n.texte||'', done, d=>startInterBar(d||ep.duree||0)); startInterBar(ep.duree||0); return; }
-  if(n.audioUrl){ playAudioSrc(n.audioUrl, n.texte||'', done, d=>startInterBar(d)); startInterBar(n.duree||0); return; }
-  if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ playAudioSrc(u, n.texte||'', done, d=>startInterBar(d)); startInterBar(0); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0); }); return; }
+  if(voice){ playAudioSrc(voice, n.texte||'', done, d=>startInterBar(d||ep.duree||0,'audio'), ()=>startInterBar(0,'tts')); startInterBar(ep.duree||0,'wall'); return; }
+  if(n.audioUrl){ playAudioSrc(n.audioUrl, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(0,'tts')); startInterBar(n.duree||0,'wall'); return; }
+  if(n.audioFileId){ startInterBar(0,'wall'); drive.mediaUrl(n.audioFileId).then(u=>{ playAudioSrc(u, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(0,'tts')); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0,'tts'); }); return; }
   // démo : synthèse vocale ; on attend la vraie fin de la voix (onend) avant de passer à la suite
   speakNode(n.texte, done);
-  startInterBar(0);
+  startInterBar(0,'tts');
 }
-function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} carState=null; stopInterBar(); show('s-serie'); }
+function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} try{audio.pause();}catch(e){} interPlaying=false; carState=null; stopInterBar(); show('s-serie'); }
 
 /* ===================== MINUTEUR ===================== */
 const IH=44; let selH=1, selM=30, timerTarget=null, timerFromHome=false;
