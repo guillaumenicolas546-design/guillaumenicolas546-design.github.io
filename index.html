@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<title>Histoires à écouter</title>
+<title>Labistoire</title>
 <meta name="theme-color" content="#262640"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="icon" type="image/svg+xml" href="icon.svg"/>
@@ -187,14 +187,14 @@ body.nuit #phone{filter:brightness(.75);}
 <body>
 <div id="phone">
 
-  <div id="splash"><div class="spl-stars"><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div><div class="spl-logo"><svg viewBox="0 0 100 100"><path d="M50 30 C40 22 26 20 14 24 V70 C26 66 40 68 50 76 C60 68 74 66 86 70 V24 C74 20 60 22 50 30 Z" fill="#fff7e0"/><path d="M50 30 V76" stroke="#e0d6bd" stroke-width="2"/><path d="M22 34 C32 31 42 33 50 39 M22 44 C32 41 42 43 50 49 M22 54 C32 51 42 53 50 59 M78 34 C68 31 58 33 50 39 M78 44 C68 41 58 43 50 49 M78 54 C68 51 58 53 50 59" stroke="#c9bd9e" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M28 52 a22 22 0 0 1 44 0" fill="none" stroke="#4d8dff" stroke-width="6" stroke-linecap="round"/><rect x="21" y="50" width="13" height="21" rx="6" fill="#4d8dff"/><rect x="66" y="50" width="13" height="21" rx="6" fill="#4d8dff"/><circle cx="84" cy="14" r="3.4" fill="#ffd166"/><circle cx="13" cy="10" r="2.6" fill="#ffd166"/></svg></div><div class="spl-title">Histoires à écouter</div></div>
+  <div id="splash"><div class="spl-stars"><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div><div class="spl-logo"><svg viewBox="0 0 100 100"><path d="M50 30 C40 22 26 20 14 24 V70 C26 66 40 68 50 76 C60 68 74 66 86 70 V24 C74 20 60 22 50 30 Z" fill="#fff7e0"/><path d="M50 30 V76" stroke="#e0d6bd" stroke-width="2"/><path d="M22 34 C32 31 42 33 50 39 M22 44 C32 41 42 43 50 49 M22 54 C32 51 42 53 50 59 M78 34 C68 31 58 33 50 39 M78 44 C68 41 58 43 50 49 M78 54 C68 51 58 53 50 59" stroke="#c9bd9e" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M28 52 a22 22 0 0 1 44 0" fill="none" stroke="#4d8dff" stroke-width="6" stroke-linecap="round"/><rect x="21" y="50" width="13" height="21" rx="6" fill="#4d8dff"/><rect x="66" y="50" width="13" height="21" rx="6" fill="#4d8dff"/><circle cx="84" cy="14" r="3.4" fill="#ffd166"/><circle cx="13" cy="10" r="2.6" fill="#ffd166"/></svg></div><div class="spl-title">Labistoire</div></div>
 
   <section class="screen on" id="s-profils">
     <h1 style="text-align:center;margin-top:40px;">Bonjour !</h1>
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Histoires à écouter — version 1.2.5</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.6</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -335,7 +335,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Histoires à écouter — version 1.2.5</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.6</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -428,7 +428,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.5'
+  APP_VERSION: '1.2.6'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -1168,7 +1168,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 
 /* ===================== INIT ===================== */
 try{
-  document.querySelectorAll('.ver').forEach(vl=>{ vl.textContent = 'Histoires à écouter — version ' + CONFIG.APP_VERSION; });
+  document.querySelectorAll('.ver').forEach(vl=>{ vl.textContent = 'Labistoire — version ' + CONFIG.APP_VERSION; });
   // splash d'ouverture : petite musique + animation du logo, puis page des profils
   try{
     const sp=$('splash');
@@ -1187,7 +1187,7 @@ try{
   show('s-profils');
   document.body.classList.toggle('nuit', S.profil? !!st(S.profil).nuit : false);
 }catch(err){
-  document.body.innerHTML = '<div style="color:#fff;font-family:system-ui;padding:40px;max-width:640px;margin:auto"><h1>Histoires à écouter</h1><p>La démo n\'a pas pu démarrer : '+String(err && err.message || err)+'</p><p style="color:#a9a9c4">Ouvrez la console pour le détail, ou testez l\'app hébergée en HTTPS.</p></div>';
+  document.body.innerHTML = '<div style="color:#fff;font-family:system-ui;padding:40px;max-width:640px;margin:auto"><h1>Labistoire</h1><p>La démo n\'a pas pu démarrer : '+String(err && err.message || err)+'</p><p style="color:#a9a9c4">Ouvrez la console pour le détail, ou testez l\'app hébergée en HTTPS.</p></div>';
 }
 </script>
 </body>
