@@ -1,7 +1,7 @@
 {
-  "name": "Histoires de la famille",
-  "short_name": "Histoires",
-  "description": "Bibliothèque d'histoires personnelles pour les enfants : lecture, histoires à choix, minuteur, profils.",
+  "name": "Histoires à écouter",
+  "short_name": "Écoute",
+  "description": "Bibliothèque d'histoires à écouter pour les enfants : lecture, histoires à choix, minuteur, profils.",
   "lang": "fr",
   "start_url": ".",
   "scope": ".",

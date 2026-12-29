@@ -12,6 +12,11 @@ globalThis.__done = (async () => {
   // 0. démarrage (localStorage bloqué : simule l'aperçu canvas)
   ok('démarrage: écran profils actif', q('#s-profils') && q('#s-profils').classList.contains('on'));
   ok('démarrage: 4 tuiles profils (parents + Anélia + Méwen + ajouter)', qa('#pgrid .prof').length === 4);
+  ok('version affichée aussi sur la page des profils', !!q('#ver-label2') && q('#ver-label2').textContent.includes(CONFIG.APP_VERSION));
+  ok('avatars photo de Méwen et Anélia appliqués', S.profiles.find(p=>/méwen/i.test(p.name)).av==='img:a9' && S.profiles.find(p=>/anélia/i.test(p.name)).av==='img:a10');
+  ok('avInner gère le préfixe svg:', avInner({av:'svg:chien'})===AV.chien);
+  ok('avatars objets/animaux proposés', Object.keys(AV).length >= 12);
+  ok('transitions adoucies (scrIn .75s, fadeUp .85s, popIn .7s)', __html.indexOf('animation:scrIn .75s')!==-1 && __html.indexOf('fadeUp .85s')!==-1 && __html.indexOf('popIn .7s')!==-1);
 
   // 1. profil Anélia -> accueil enfant
   q('[data-testid="prof-anelia"]').click();
@@ -162,7 +167,7 @@ globalThis.__done = (async () => {
   globalThis.AVATARS = { a1: 'data:image/jpeg;base64,AAAA', a2: 'data:image/jpeg;base64,BBBB' };
   q('[data-testid="btn-add-profil"]').click();
   ok('formulaire profil ouvert', q('#s-prof').classList.contains('on'));
-  ok('sélecteur avec les images embarquées', qa('#avgrid .avpick').length === 2);
+  ok('sélecteur: images embarquées + avatars svg (objets/animaux)', qa('#avgrid .avpick').length === 2 + Object.keys(AV).length && !!q('[data-testid="av-svg-chien"]'));
   q('[data-testid="pf-prenom"]').input('Léa');
   q('[data-testid="pf-nom"]').input('Martin');
   q('[data-testid="pf-dob"]').input('2020-06-15');
