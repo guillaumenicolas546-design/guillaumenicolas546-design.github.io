@@ -17,6 +17,8 @@ globalThis.__done = (async () => {
   ok('avInner gère le préfixe svg:', avInner({av:'svg:chien'})===AV.chien);
   ok('avatars objets/animaux proposés', Object.keys(AV).length >= 12);
   ok('transitions adoucies (scrIn .75s, fadeUp .85s, popIn .7s)', __html.indexOf('animation:scrIn .75s')!==-1 && __html.indexOf('fadeUp .85s')!==-1 && __html.indexOf('popIn .7s')!==-1);
+  ok('migration avatars rejouable après chargement Drive', (()=>{ S.profiles=[{id:'x',name:'Méwen',av:'cat'}]; migrateAvatars(); const r=S.profiles[0].av==='img:a9'; S.profiles=[{id:'anelia',name:'Anélia',age:7,av:'img:a10'},{id:'mewen',name:'Méwen',age:2,av:'img:a9'}]; renderProfils(); return r; })());
+  ok('roues minuteur en snap (fluide)', __html.indexOf('scroll-snap-type:y mandatory')!==-1 && __html.indexOf('padding:66px 0')!==-1);
 
   // 1. profil Anélia -> accueil enfant
   q('[data-testid="prof-anelia"]').click();
@@ -56,6 +58,7 @@ globalThis.__done = (async () => {
   tileOf('lya-machine').click();
   q('[data-testid="ep-lya-machine-ep1"]').click();
   ok('mode choix: écran interactif ouvert', q('#s-inter').classList.contains('on'));
+  ok('texte/scène cliquables pour réécouter', typeof q('#ptext').onclick === 'function' && typeof q('#scene').onclick === 'function');
   ok('texte du nœud s1', q('#ptext').textContent.includes('merveille'));
   ok('pas de case tirage au hasard', !q('#rand'));
   ok('barre inter: bouton play/pause présent', !!q('[data-testid="inter-play"]'));
@@ -66,6 +69,8 @@ globalThis.__done = (async () => {
   ok('barre inter: seek affiche 00:42', q('#itcur').textContent === '00:42');
   q('[data-testid="inter-play"]').click();
   ok('barre inter: reprise -> classe pause', q('#ibtn').className === 'pause');
+  ok('déblocage audio dans le geste (unlockAudio)', typeof unlockAudio === 'function');
+  ok('durée estimée pour la synthèse vocale (ttsDur)', ttsDur('bonjour') >= 4);
   onNodeEnded(interState.ep.nodes[interState.node]); // simule la fin de la voix
   ok('carrousel de 3 icônes', qa('#carrousel .chitem').length === 3);
   ok('carrousel: marges 20% + tuiles 100% (grandes icônes, dernier choix centrable)', __html.indexOf('padding:18px 20% 22px') !== -1 && __html.indexOf('.chitem{flex:0 0 100%;') !== -1);
