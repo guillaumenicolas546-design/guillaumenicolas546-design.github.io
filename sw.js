@@ -1,11 +1,9 @@
-// Service worker : coquille de l'app en cache-first, médias Drive en réseau d'abord.
-const CACHE = 'histoires-v1';
+// Service worker : coquille de l'app, HTML en network-first (mises à jour immédiates), médias Drive en réseau d'abord.
+const CACHE = 'histoires-v2';
 const SHELL = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'icon.svg',
-  'icon.svg',
   'icon.svg'
 ];
 
@@ -24,6 +22,20 @@ self.addEventListener('fetch', (e) => {
   // Les appels Google (Drive, OAuth) passent toujours par le réseau.
   if (url.origin.includes('googleapis.com') || url.origin.includes('google.com') || url.origin.includes('gstatic.com')) return;
   if (e.request.method !== 'GET') return;
+  // Navigations et HTML : réseau d'abord, cache en repli (hors-ligne).
+  if (e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+    e.respondWith(
+      fetch(e.request).then((res) => {
+        if (res.ok && url.origin === location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
+        return res;
+      }).catch(() => caches.match(e.request).then((h) => h || caches.match('index.html')))
+    );
+    return;
+  }
+  // Le reste du même origine : cache-first, puis réseau.
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit;
