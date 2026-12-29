@@ -124,9 +124,9 @@ input[type=range]{flex:1;accent-color:#cfcfe6;}
 .thead b{font-size:17px;}
 .wheels{position:relative;display:flex;align-items:center;gap:6px;height:176px;margin-top:16px;}
 .selpill{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:44px;background:#efeff4;border-radius:12px;}
-.wheel{position:relative;z-index:1;height:176px;width:76px;overflow-y:auto;scrollbar-width:none;text-align:center;}
+.wheel{position:relative;z-index:1;height:176px;width:76px;overflow-y:auto;scrollbar-width:none;text-align:center;scroll-snap-type:y mandatory;padding:66px 0;background:#fff;border-radius:12px;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);}
 .wheel::-webkit-scrollbar{display:none;}
-.witem{height:44px;line-height:44px;font-size:20px;color:#b6b6c2;font-weight:600;cursor:pointer;}
+.witem{height:44px;line-height:44px;font-size:20px;color:#b6b6c2;font-weight:600;cursor:pointer;scroll-snap-align:center;user-select:none;}
 .witem.sel{color:#111;font-weight:800;}
 .wlab{position:relative;z-index:1;color:#9a9aa8;font-size:15px;font-weight:700;}
 .startbtn{width:100%;margin-top:20px;padding:15px;border:none;border-radius:16px;background:var(--accent);color:#1e1e33;font-size:16px;font-weight:800;cursor:pointer;}
@@ -194,7 +194,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Histoires à écouter — version 1.2.4</div>
+    <div class="ver" id="ver-label2">Histoires à écouter — version 1.2.5</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -335,7 +335,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Histoires à écouter — version 1.2.4</div>
+    <div class="ver" id="ver-label">Histoires à écouter — version 1.2.5</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -428,7 +428,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.4'
+  APP_VERSION: '1.2.5'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -489,6 +489,7 @@ function load(){
   return s;
 }
 S = load();
+function migrateAvatars(){ let maj=false; S.profiles.forEach(p=>{ if(/méwen/i.test(p.name||'') && p.av!=='img:a9'){ p.av='img:a9'; maj=true; } if(/anélia/i.test(p.name||'') && p.av!=='img:a10'){ p.av='img:a10'; maj=true; } }); if(maj){ save(); renderProfils(); } }
 function save(){ storeSet(JSON.stringify(S)); if(drive.ready) syncAppData(); }
 function st(pid){ return S.settings[pid] || (S.settings[pid]={antizap:'off',timer:null,barre:false,nav7:false,plus7:false,nuit:false}); }
 function markPlayed(id){ if(S.played && !S.played.includes(id)){ S.played.push(id); save(); } }
@@ -677,7 +678,16 @@ function renderSearch(q){
 
 /* ===================== LECTEUR LINÉAIRE ===================== */
 let audio=new Audio(), playing=false, cur=0, total=0, tick=null, curEp=null, lastOpenAt=0, simTick=null;
+function unlockAudio(){
+  try{
+    if(audio._unlocked) return; audio._unlocked=true;
+    const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+    audio.src=SIL; const p=audio.play(); if(p&&p.catch) p.catch(()=>{});
+    setTimeout(()=>{ try{ if(audio.src===SIL){ audio.pause(); audio.removeAttribute('src'); audio.load(); } }catch(e){} },400);
+  }catch(e){}
+}
 function openEpisode(serie, epId){
+  unlockAudio();
   const ep=serie.episodes.find(e=>e.id===epId); if(!ep) return;
   // anti-zapping
   const p=profil(), stt=st(p.id);
@@ -761,7 +771,7 @@ function renderNode(){
   $('scene').style.cssText=cov+';min-height:140px;';
   $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
   $('ptext').textContent=n.texte;
-  ['scene','ptext'].forEach(id=>{ const el=$(id); el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); });
+  ['scene','ptext'].forEach(id=>{ const el=$(id); el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); el.onclick=replayNode; el.title='Réécouter'; el.style.cursor='pointer'; });
   if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
   $('inter-bar').style.display='';
   $('choix').style.display='block';
@@ -769,6 +779,7 @@ function renderNode(){
   interPlaying=true; setInterBtn();
   playNodeAudio(n);
 }
+function replayNode(){ if(!interState) return; const n=interState.ep.nodes[interState.node]; if(!n) return; n._ended=false; $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>'; interPlaying=true; setInterBtn(); playNodeAudio(n); }
 function onNodeEnded(n){
   if(!interState || n._ended) return;
   if(interState.ep.nodes[interState.node]!==n) return;
@@ -852,6 +863,7 @@ function revealChoices(n){
   presentCar(0);
 }
 let interTick=null, interDur=0, interStart=0, interMode='wall', interEl=0, interPlaying=false;
+function ttsDur(t){ return Math.max(4, Math.round(String(t||'').length/14)); }
 function startInterBar(dur, mode){
   stopInterBar();
   interDur=Math.max(1,dur||0); interMode=mode||'wall'; interStart=Date.now(); interEl=0;
@@ -895,12 +907,12 @@ function playNodeAudio(n){
   const ep=interState.ep;
   const done=()=>onNodeEnded(n);
   const voice=S.voices[ep.id];
-  if(voice){ playAudioSrc(voice, n.texte||'', done, d=>startInterBar(d||ep.duree||0,'audio'), ()=>startInterBar(0,'tts')); startInterBar(ep.duree||0,'wall'); return; }
-  if(n.audioUrl){ playAudioSrc(n.audioUrl, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(0,'tts')); startInterBar(n.duree||0,'wall'); return; }
-  if(n.audioFileId){ startInterBar(ep.duree||n.duree||0,'wall'); drive.mediaUrl(n.audioFileId).then(u=>{ playAudioSrc(u, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(0,'tts')); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0,'tts'); }); return; }
+  if(voice){ playAudioSrc(voice, n.texte||'', done, d=>startInterBar(d||ep.duree||0,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(ep.duree||0,'wall'); return; }
+  if(n.audioUrl){ playAudioSrc(n.audioUrl, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(n.duree||0,'wall'); return; }
+  if(n.audioFileId){ startInterBar(ep.duree||n.duree||0,'wall'); drive.mediaUrl(n.audioFileId).then(u=>{ playAudioSrc(u, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0,'tts'); }); return; }
   // démo : synthèse vocale ; on attend la vraie fin de la voix (onend) avant de passer à la suite
   speakNode(n.texte, done);
-  startInterBar(0,'tts');
+  startInterBar(ttsDur(n.texte),'tts');
 }
 function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} try{ audio.onended=null; audio.onerror=null; audio.pause(); audio.currentTime=0; }catch(e){} interPlaying=false; carState=null; stopInterBar(); show('s-serie'); }
 
@@ -1114,7 +1126,7 @@ async function connectGoogle(){
       drive.token=r.access_token; drive.ready=true;
       try{ const me=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+r.access_token}}).then(x=>x.json()); S.account=me.email||'compte Google'; }catch(e){ S.account='compte Google'; }
       save();
-      await drive.loadAppData(); save();
+      await drive.loadAppData(); migrateAvatars(); save();
       S.series=await drive.loadSeries();
       // résout les couvertures d'épisodes manquantes
       S.series.forEach(s=>s.episodes.forEach(ep=>{ if(!ep.coverUrl && s.coverUrl) ep.coverUrl=s.coverUrl; }));
@@ -1168,9 +1180,7 @@ try{
       try{ setTimeout(()=>{ sp.classList.add('off'); }, 2400); }catch(e){ sp.classList.add('off'); }
     }
   }catch(e){}
-  let avMaj=false;
-  S.profiles.forEach(p=>{ if(/méwen/i.test(p.name||'') && p.av!=='img:a9'){ p.av='img:a9'; avMaj=true; } if(/anélia/i.test(p.name||'') && p.av!=='img:a10'){ p.av='img:a10'; avMaj=true; } });
-  if(avMaj) save();
+  migrateAvatars();
   buildTimer();
   renderProfils();
   renderCats(); renderCars();
