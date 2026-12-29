@@ -63,6 +63,21 @@ globalThis.__done = (async () => {
   ok('retour à l\'écran série', q('#s-serie').classList.contains('on'));
   q('[data-testid="btn-inter"]').click(); // retour mode écoute simple
 
+  // 4c. câblage audio réel (chemin Drive audioFileId) : la fin du mp3 (onended) doit faire apparaître le carrousel
+  drive.ready = true;
+  drive.mediaUrl = async id => 'blob:fake-' + id;
+  const epT = { id: 'ep-test', type: 'interactif', start: 's1', duree: 60, nodes: {
+    s1: { texte: 'Nœud test, que choisis-tu ?', audio: 'audio/s1.mp3', audioFileId: 'F1', choix: [{ label: 'Une cabane', to: 'f1' }, { label: 'Une voiture', to: 'f2' }] },
+    f1: { texte: 'FIN cabane', choix: [] }, f2: { texte: 'FIN voiture', choix: [] } } };
+  const sT = { id: 's-test', titre: 'Test', categorie: 'bricolo', age: 4, interactif: true, gradient: ['#123456', '#654321'], episodes: [epT] };
+  openInter(sT, epT);
+  await sleep(30);
+  ok('chemin Drive: src blob posé et onended câblé', String(audio.src).indexOf('blob:fake-F1') === 0 && typeof audio.onended === 'function');
+  audio.onended(); // simule la fin réelle du fichier mp3
+  ok('fin du mp3 -> carrousel de 2 choix affiché', qa('#carrousel .chitem').length === 2);
+  closeInter();
+  drive.ready = false;
+
   // 5. lecteur linéaire (démo simulée)
   q('[data-testid="serie-back"]').click();
   tileOf('petites-betes').click();
