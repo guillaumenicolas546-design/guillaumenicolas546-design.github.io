@@ -126,5 +126,39 @@ globalThis.__done = (async () => {
   pin('1234');
   ok('après PIN: roue du minuteur ouverte', q('#s-timer').classList.contains('on'));
 
+
+  // 12. bouton minuteur avec état actif (comme le robot) quand un minuteur est réglé
+  goHome('anelia');
+  ok('minuteur réglé -> bouton minuteur actif (inter-on)', q('[data-testid="btn-timer"]').classList.contains('inter-on'));
+  // 13. bouton accueil ramène à la page des profils
+  S.mode='parent'; document.body.classList.remove('enfant'); show('s-reglages');
+  q('[data-testid="nav-acc"]').click();
+  ok('bouton accueil -> page des profils', q('#s-profils').classList.contains('on'));
+  // 14. formulaire de profil : création avec image, nom, prénom, date de naissance
+  globalThis.AVATARS = { a1: 'data:image/jpeg;base64,AAAA', a2: 'data:image/jpeg;base64,BBBB' };
+  q('[data-testid="btn-add-profil"]').click();
+  ok('formulaire profil ouvert', q('#s-prof').classList.contains('on'));
+  ok('sélecteur avec les images embarquées', qa('#avgrid .avpick').length === 2);
+  q('[data-testid="pf-prenom"]').input('Léa');
+  q('[data-testid="pf-nom"]').input('Martin');
+  q('[data-testid="pf-dob"]').input('2020-06-15');
+  q('[data-testid="av-a1"]').click();
+  q('[data-testid="pf-save"]').click();
+  ok('profil créé (nom complet, avatar image, âge depuis la date)', S.profiles.length === 3 && S.profiles[2].name === 'Léa Martin' && S.profiles[2].av === 'img:a1' && S.profiles[2].age === 6);
+  ok('tuile du nouveau profil avec image', qa('#pgrid .prof').length === 5 && !!q('#pgrid .prof[data-pid="' + S.profiles[2].id + '"] .avimg'));
+  // 15. mode normal : la phrase qui propose le choix n'est pas lue
+  let lastTxt = null; const oldSpeak = speechSynthesis.speak.bind(speechSynthesis);
+  speechSynthesis.speak = (u) => { lastTxt = u.text; };
+  goHome('anelia');
+  tileOf('lya-machine').click();
+  q('[data-testid="ep-lya-machine-ep1"]').click();
+  ok('mode simple: texte lu sans la phrase de question', !!lastTxt && lastTxt.indexOf('?') < 0);
+  speechSynthesis.speak = oldSpeak;
+  // 16. mode choix : la barre de lecture est visible dans l'écran interactif
+  q('[data-testid="player-close"]').click();
+  q('[data-testid="btn-inter"]').click();
+  tileOf('lya-machine').click();
+  q('[data-testid="ep-lya-machine-ep1"]').click();
+  ok('mode choix: écran interactif avec barre de lecture visible', q('#s-inter').classList.contains('on') && q('#inter-bar').style.display !== 'none');
   return R;
 })();

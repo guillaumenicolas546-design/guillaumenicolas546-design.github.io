@@ -1,11 +1,12 @@
 // Service worker : coquille de l'app, HTML en network-first (mises à jour immédiates), médias Drive en réseau d'abord.
-const CACHE = 'histoires-v5';
+const CACHE = 'histoires-v6';
 const SHELL = [
   './',
   'index.html',
   'manifest.webmanifest',
   'icon.svg',
-  'choix.js'
+  'choix.js',
+  'avatars.js'
 ];
 
 self.addEventListener('install', (e) => {

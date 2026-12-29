@@ -141,6 +141,30 @@ input[type=range]{flex:1;accent-color:#cfcfe6;}
 .pinclose{margin-top:12px;background:none;border:none;color:var(--muted);font-weight:700;cursor:pointer;font-size:13px;}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;background:#e8e8f5;color:#1e1e33;padding:10px 18px;border-radius:14px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:86%;text-align:center;}
 #toast.on{opacity:1;}
+#splash{position:absolute;inset:0;z-index:100;background:radial-gradient(circle at 50% 35%,#3a3a6e,#14142a 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;}
+#splash.off{display:none;}
+.spl-logo{animation:splbounce 1s ease-in-out infinite;}
+.spl-logo svg{width:110px;height:110px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45));}
+.spl-title{font-size:30px;font-weight:900;color:#fff;letter-spacing:1px;}
+.spl-stars{position:absolute;inset:0;pointer-events:none;}
+.spl-stars span{position:absolute;color:#ffd166;font-size:20px;animation:spltw 1.6s ease-in-out infinite;}
+.spl-stars span:nth-child(1){left:12%;top:16%;}
+.spl-stars span:nth-child(2){left:82%;top:22%;animation-delay:.3s;}
+.spl-stars span:nth-child(3){left:20%;top:74%;animation-delay:.6s;}
+.spl-stars span:nth-child(4){left:78%;top:70%;animation-delay:.9s;}
+.spl-stars span:nth-child(5){left:48%;top:10%;animation-delay:1.2s;}
+.spl-stars span:nth-child(6){left:60%;top:86%;animation-delay:1.5s;}
+@keyframes splbounce{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-14px) scale(1.05);}}
+@keyframes spltw{0%,100%{opacity:.25;transform:scale(.8);}50%{opacity:1;transform:scale(1.25);}}
+.avimg{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
+.avgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:4px 2px 12px;}
+.avpick{width:100%;aspect-ratio:1/1;border-radius:50%;overflow:hidden;border:3px solid transparent;padding:0;cursor:pointer;background:var(--card);}
+.avpick img{width:100%;height:100%;object-fit:cover;display:block;}
+.avpick.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);}
+.fld{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;}
+.fld span{font-size:13px;font-weight:800;color:var(--muted);}
+.fld input{background:var(--card);border:2px solid #3a3a5c;border-radius:12px;padding:12px 14px;color:#fff;font-size:16px;font-family:inherit;}
+.savebtn{width:100%;background:var(--green);color:#10231a;border:none;border-radius:16px;padding:14px;font-size:16px;font-weight:900;cursor:pointer;margin-top:6px;}
 .eprow{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #33335a;}
 .eprow .tx{flex:1;}.eprow .tx b{display:block;font-size:15px;}.eprow .tx span{color:var(--muted);font-size:12px;}
 .epbtn{width:44px;height:44px;border-radius:50%;background:var(--green);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 44px;}
@@ -155,6 +179,8 @@ body.nuit #phone{filter:brightness(.75);}
 <body>
 <div id="phone">
 
+  <div id="splash"><div class="spl-stars"><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div><div class="spl-logo"><svg viewBox="0 0 100 100"><rect x="30" y="22" width="40" height="34" rx="8" fill="#e63946"/><circle cx="42" cy="38" r="6" fill="#fff"/><circle cx="58" cy="38" r="6" fill="#fff"/><circle cx="43" cy="39" r="3" fill="#222"/><circle cx="59" cy="39" r="3" fill="#222"/><rect x="38" y="62" width="24" height="22" rx="6" fill="#e63946"/><rect x="24" y="64" width="10" height="16" rx="5" fill="#c1121f"/><rect x="66" y="64" width="10" height="16" rx="5" fill="#c1121f"/><path d="M50 22V14" stroke="#ffd166" stroke-width="3"/><circle cx="50" cy="12" r="4" fill="#ffd166"/></svg></div><div class="spl-title">Histoires</div></div>
+
   <section class="screen on" id="s-profils">
     <h1 style="text-align:center;margin-top:40px;">Bonjour !</h1>
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
@@ -162,11 +188,23 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="pgrid" id="pgrid"></div>
   </section>
 
+  <section class="screen" id="s-prof">
+    <div class="topbar"><button class="ico" data-testid="prof-cancel" onclick="closeProfilForm()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="margin:0;font-size:22px;" id="prof-title">Nouveau profil</h1><span style="width:40px"></span></div>
+    <div class="infocard">Renseignez le prénom, le nom et la date de naissance de l'enfant, puis choisissez une image.</div>
+    <label class="fld"><span>Prénom</span><input id="pf-prenom" data-testid="pf-prenom" type="text" maxlength="24" placeholder="Prénom"></label>
+    <label class="fld"><span>Nom</span><input id="pf-nom" data-testid="pf-nom" type="text" maxlength="24" placeholder="Nom"></label>
+    <label class="fld"><span>Date de naissance</span><input id="pf-dob" data-testid="pf-dob" type="date"></label>
+    <h2>Image du profil</h2>
+    <div class="avgrid" id="avgrid"></div>
+    <button class="savebtn" data-testid="pf-save" onclick="saveProfil()">Enregistrer</button>
+    <div style="height:16px"></div>
+  </section>
+
   <section class="screen" id="s-home">
     <div class="topbar">
       <h1 id="bonjour">Bonjour</h1>
       <div class="icons">
-        <button class="ico" data-testid="btn-timer" title="Minuteur (PIN parent)" onclick="openPin('timer')"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 8v4l3 2"/><path d="M9 2h6"/></svg></button>
+        <button class="ico" id="btn-timer" data-testid="btn-timer" title="Minuteur (PIN parent)" onclick="openPin('timer')"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 8v4l3 2"/><path d="M9 2h6"/></svg></button>
         <button class="ico" id="btn-inter" data-testid="btn-inter" title="Nos histoires à choix (mode interactif)" onclick="toggleInter()"><svg viewBox="0 0 24 24" fill="#fff"><rect x="5" y="7" width="14" height="12" rx="3"/><circle cx="9.5" cy="13" r="1.6" fill="#262640"/><circle cx="14.5" cy="13" r="1.6" fill="#262640"/><path d="M12 3v4" stroke="#fff" stroke-width="2"/><circle cx="12" cy="3" r="1.6"/></svg></button>
         <button class="ico yellow" data-testid="btn-lock" title="Changer de profil / Espace parents (PIN)" onclick="openPin('profils')"><svg viewBox="0 0 24 24" fill="#262640"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#262640" stroke-width="2.4"/></svg></button>
       </div>
@@ -262,7 +300,9 @@ body.nuit #phone{filter:brightness(.75);}
         <button class="ico" title="Transférer sur la Flaam" onclick="show('s-flaam')"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="17" r="2"/></svg></button>
       </div>
     </div>
-    <h2 style="margin-top:10px;">Configuration</h2>
+    <h2 style="margin-top:10px;">Profils</h2>
+    <div id="profils-rows"></div>
+    <h2>Configuration</h2>
     <div class="set"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18-3-4-3-14.5 0-18z"/></svg></span>
       <span class="tx"><b>Langue principale zone parent</b></span>
       <span class="seg" id="seg-lang"><button class="on">FR</button><button>EN</button></span></div>
@@ -286,7 +326,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Histoires — version 1.1.2</div>
+    <div class="ver" id="ver-label">Histoires — version 1.2.0</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -347,7 +387,7 @@ body.nuit #phone{filter:brightness(.75);}
   </section>
 
   <nav id="nav">
-    <button class="on" id="n-acc" data-testid="nav-acc" onclick="show('s-home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Accueil</button>
+    <button class="on" id="n-acc" data-testid="nav-acc" onclick="show('s-profils')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Accueil</button>
     <button id="n-search" data-testid="nav-search" onclick="show('s-search')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Rechercher</button>
     <button id="n-conseils" onclick="show('s-conseils')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 4 10.5c-.8.7-1 1.5-1 2.5h-6c0-1-.2-1.8-1-2.5A6 6 0 0 1 12 3z"/></svg>Conseils</button>
     <button id="n-reg" data-testid="nav-reg" onclick="show('s-reglages')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2.4-1.4L13.5 2h-3l-.5 2.6a7 7 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .5.05.9.14 1.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2.4 1.4l.5 2.6h3l.5-2.6a7 7 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.09-.5.14-.9.14-1.4z"/></svg>Réglages</button>
@@ -370,6 +410,7 @@ body.nuit #phone{filter:brightness(.75);}
 </div>
 
 <script src="choix.js"></script>
+<script src="avatars.js"></script>
 <script>
 'use strict';
 /* ===================== CONFIG ===================== */
@@ -378,7 +419,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.1.2'
+  APP_VERSION: '1.2.0'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -454,18 +495,19 @@ const AV = {
  cat:'<svg viewBox="0 0 100 100" width="46"><path d="M28 34L22 14l20 12z" fill="#f5a13d"/><path d="M72 34l6-20-20 12z" fill="#f5a13d"/><circle cx="50" cy="55" r="30" fill="#f5a13d"/><circle cx="40" cy="52" r="6" fill="#fff"/><circle cx="60" cy="52" r="6" fill="#fff"/><circle cx="41" cy="53" r="3" fill="#222"/><circle cx="61" cy="53" r="3" fill="#222"/><ellipse cx="50" cy="66" rx="6" ry="4" fill="#e07b39"/></svg>',
  robot:'<svg viewBox="0 0 100 100" width="42"><rect x="30" y="22" width="40" height="34" rx="8" fill="#e63946"/><circle cx="42" cy="38" r="6" fill="#fff"/><circle cx="58" cy="38" r="6" fill="#fff"/><circle cx="43" cy="39" r="3" fill="#222"/><circle cx="59" cy="39" r="3" fill="#222"/><rect x="38" y="62" width="24" height="22" rx="6" fill="#e63946"/><rect x="24" y="64" width="10" height="16" rx="5" fill="#c1121f"/><rect x="66" y="64" width="10" height="16" rx="5" fill="#c1121f"/><circle cx="50" cy="14" r="4" fill="#ffd166"/></svg>'
 };
-function pavHTML(p, size){ return '<span class="pav" style="background:'+(p.av==='robot'?'#dfe9ff':'#e8e8f5')+'">'+(p.av==='robot'?AV.robot:AV.cat)+'</span>'; }
+function avInner(p){ if(p.av && p.av.indexOf('img:')===0 && typeof AVATARS!=='undefined' && AVATARS[p.av.slice(4)]) return '<img class="avimg" src="'+AVATARS[p.av.slice(4)]+'" alt="">'; return p.av==='robot'?AV.robot:AV.cat; }
+function pavHTML(p, size){ return '<span class="pav" style="background:'+(p.av==='robot'?'#dfe9ff':'#e8e8f5')+'">'+avInner(p)+'</span>'; }
 
 /* ===================== ROUTER ===================== */
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
   $(id).classList.add('on');
   ['n-acc','n-search','n-conseils','n-reg'].forEach(n=>$(n).classList.remove('on'));
-  if(id==='s-home')$('n-acc').classList.add('on');
+  if(id==='s-home'||id==='s-profils')$('n-acc').classList.add('on');
   else if(id==='s-search')$('n-search').classList.add('on');
   else if(id==='s-conseils')$('n-conseils').classList.add('on');
   else if(S.mode==='parent')$('n-reg').classList.add('on');
-  $('nav').style.display=(S.mode==='parent'&&id!=='s-profils')?'flex':'none';
+  $('nav').style.display=(S.mode==='parent')?'flex':'none';
   if(id==='s-reglages'||id.startsWith('s-antizap')||id==='s-minuteur'||id==='s-barre'||id==='s-nav'||id==='s-plus7'||id==='s-stockage'||id==='s-nuit'||id==='s-studio'||id==='s-flaam') renderSettingsScreens();
   window.scrollTo(0,0);
 }
@@ -481,20 +523,39 @@ function goHome(pid){
 function renderProfils(){
   const rg='<svg viewBox="0 0 100 100" width="86"><path d="M20 65 a30 30 0 0 1 60 0" fill="none" stroke="url(#rg)" stroke-width="12"/><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff004c"/><stop offset=".25" stop-color="#ff8a00"/><stop offset=".5" stop-color="#ffee00"/><stop offset=".75" stop-color="#00d26a"/><stop offset="1" stop-color="#0095ff"/></linearGradient></defs><text x="50" y="62" text-anchor="middle" fill="#fff" font-size="15" font-weight="900" font-family="Arial">PARENT</text><text x="50" y="78" text-anchor="middle" fill="#fff" font-size="15" font-weight="900" font-family="Arial">ZONE</text></svg>';
   $('pgrid').innerHTML='<button class="prof" data-testid="btn-parents" id="btn-parents"><span class="av" style="background:#000;">'+rg+'</span><span class="nm">Espace parents</span></button>'
-    + S.profiles.map(p=>'<button class="prof" data-testid="prof-'+p.id+'" data-pid="'+p.id+'"><span class="av" style="background:'+(p.av==='robot'?'#dfe9ff':'#e8e8f5')+'">'+(p.av==='robot'?AV.robot:AV.cat)+'</span><span class="nm">'+esc(p.name)+'</span><span class="ag">'+p.age+' ans</span></button>').join('')
+    + S.profiles.map(p=>'<button class="prof" data-testid="prof-'+p.id+'" data-pid="'+p.id+'"><span class="av" style="background:#e8e8f5">'+avInner(p)+'</span><span class="nm">'+esc(p.name)+'</span><span class="ag">'+p.age+' ans</span></button>').join('')
     + '<button class="prof add" data-testid="btn-add-profil" id="btn-add-profil"><span class="av">+</span><span class="nm">Ajouter un profil</span></button>';
   $('btn-parents').onclick=()=>openPin('reglages');
   document.querySelectorAll('.prof[data-pid]').forEach(b=>b.onclick=()=>goHome(b.dataset.pid));
-  $('btn-add-profil').onclick=addProfil;
+  $('btn-add-profil').onclick=()=>openProfilForm(null);
 }
-function addProfil(){
-  let name=null, age=null;
-  try{ name=window.prompt('Prénom de l\'enfant ?'); if(name===null) return; age=window.prompt('Âge de '+name+' ?'); }catch(e){ toast('Saisie indisponible ici.'); return; }
-  name=(name||'').trim(); age=parseInt(age)||3;
-  const id='p'+Date.now();
-  S.profiles.push({id, name:name||'Nouveau', age:Math.max(1,Math.min(17,age)), av: S.profiles.length%2?'robot':'cat'});
-  S.settings[id]={antizap:'off',timer:null,barre:age>=7,nav7:false,plus7:false,nuit:false};
-  save(); renderProfils(); toast('Profil créé : '+name+', '+age+' ans. Réglez-le dans l\'espace parents.');
+let profEditing=null, profAv='a1';
+function openProfilForm(pid){
+  profEditing=pid||null;
+  const p=pid? S.profiles.find(x=>x.id===pid):null;
+  $('prof-title').textContent=p? 'Modifier le profil':'Nouveau profil';
+  $('pf-prenom').value=p? (p.prenom||p.name||''):'';
+  $('pf-nom').value=p? (p.nom||''):'';
+  $('pf-dob').value=p&&p.dob? p.dob:'';
+  profAv=p&&p.av&&p.av.indexOf('img:')===0? p.av.slice(4):'a1';
+  renderAvGrid();
+  show('s-prof');
+}
+function closeProfilForm(){ show('s-profils'); }
+function renderAvGrid(){
+  const g=$('avgrid'); const keys=(typeof AVATARS!=='undefined')? Object.keys(AVATARS):[];
+  g.innerHTML = keys.length? keys.map(k=>'<button type="button" class="avpick '+(k===profAv?'on':'')+'" data-av="'+k+'" data-testid="av-'+k+'" onclick="profAv=this.dataset.av; renderAvGrid();"><img src="'+AVATARS[k]+'" alt=""></button>').join('') : '<span class="empty">Aucune image embarquée (avatars.js absent).</span>';
+}
+function ageFromDob(dob){ if(!dob) return null; const b=new Date(dob+'T00:00:00'); if(isNaN(b)) return null; const n=new Date(); let a=n.getFullYear()-b.getFullYear(); const m=n.getMonth()-b.getMonth(); if(m<0||(m===0&&n.getDate()<b.getDate())) a--; return a; }
+function saveProfil(){
+  const prenom=$('pf-prenom').value.trim(), nom=$('pf-nom').value.trim(), dob=$('pf-dob').value;
+  if(!prenom){ toast('Indiquez au moins un prénom.'); return; }
+  const age0=ageFromDob(dob); const age=Math.max(1,Math.min(17, age0!=null? age0 : ((profEditing? (S.profiles.find(p=>p.id===profEditing)||{}).age : 5)||5)));
+  const name=nom? prenom+' '+nom : prenom;
+  const av='img:'+profAv;
+  if(profEditing){ const p=S.profiles.find(x=>x.id===profEditing); if(p){ p.prenom=prenom; p.nom=nom; p.name=name; p.age=age; if(dob) p.dob=dob; p.av=av; } }
+  else { const id='p'+Date.now(); S.profiles.push({id, prenom, nom, name, age, dob:dob||null, av}); S.settings[id]={antizap:'off',timer:null,barre:false,nav7:false,plus7:false,nuit:false}; }
+  save(); renderProfils(); closeProfilForm(); toast(profEditing? 'Profil modifié.' : 'Profil créé : '+name+', '+age+' ans.');
 }
 
 /* ===================== PIN ===================== */
@@ -643,7 +704,9 @@ function linDone(n){
 }
 function playLinNode(){
   const n=linState.ep.nodes[linState.node]; if(!n){ setPlay(false); return; }
-  cur=0; total=linState.ep.duree||Math.max(10,Math.ceil((n.texte||'').length*0.035));
+  let txt=n.texte||'';
+  if(n.choix && n.choix.length){ const t2=txt.replace(/[^.!?]*[?？]\s*$/,'').trim(); if(t2) txt=t2; } // histoire fluide : on ne lit pas la phrase qui propose le choix
+  cur=0; total=linState.ep.duree||Math.max(10,Math.ceil(txt.length*0.035));
   $('ttot').textContent=fmt(total); $('tcur').textContent='00:00'; $('pbar').max=total; $('pbar').value=0;
   const done=()=>linDone(n);
   const fit=()=>{ if(audio.duration){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=total; } };
@@ -653,7 +716,7 @@ function playLinNode(){
   if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ if(!linState) return; audio.src=u; audio.onended=done; audio.onloadedmetadata=fit; audio.play().catch(()=>{}); startLinBar(); }); return; }
   audio.removeAttribute('src');
   startLinBar();
-  speakNode(n.texte||'', done); // on attend la vraie fin de la voix, sans minuteur de secours
+  speakNode(txt, done); // on attend la vraie fin de la voix, sans minuteur de secours
 }
 function speakNode(txt, onend){ if(!('speechSynthesis' in window)){ if(onend) setTimeout(onend, 50); return; } try{ const u=new SpeechSynthesisUtterance(txt); u.lang='fr-FR'; if(onend){ u.onend=onend; u.onerror=onend; } speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ if(onend) setTimeout(onend, 50); } }
 
@@ -674,7 +737,7 @@ function renderNode(){
   $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
   $('ptext').textContent=n.texte;
   if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
-  $('inter-bar').style.display='none';
+  $('inter-bar').style.display='';
   $('choix').style.display='block';
   $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>';
   playNodeAudio(n);
@@ -766,9 +829,9 @@ function playNodeAudio(n){
   const ep=interState.ep;
   const done=()=>onNodeEnded(n);
   const voice=S.voices[ep.id];
-  if(voice){ audio.src=voice; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||ep.duree||0); audio.play().catch(()=>{}); startInterBar(ep.duree||0); return; }
-  if(n.audioUrl){ audio.src=n.audioUrl; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||0); audio.play().catch(()=>{}); startInterBar(n.duree||0); return; }
-  if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ audio.src=u; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||0); audio.play().catch(()=>{}); startInterBar(0); }); return; }
+  if(voice){ audio.src=voice; audio.onended=done; audio.onerror=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||ep.duree||0); audio.play().catch(()=>{}); startInterBar(ep.duree||0); return; }
+  if(n.audioUrl){ audio.src=n.audioUrl; audio.onended=done; audio.onerror=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||0); audio.play().catch(()=>{}); startInterBar(n.duree||0); return; }
+  if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ audio.src=u; audio.onended=done; audio.onerror=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||0); audio.play().catch(()=>{}); startInterBar(0); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0); }); return; }
   // démo : synthèse vocale ; on attend la vraie fin de la voix (onend) avant de passer à la suite
   speakNode(n.texte, done);
   startInterBar(0);
@@ -803,6 +866,7 @@ function renderTimerChip(){
   const c=$('timerchip'); if(!c) return;
   const m = S.profil ? st(S.profil).timer : null;
   if(!m){ c.style.display='none'; } else { c.style.display='inline-block'; c.textContent='⏱ '+fmtTimer(m); }
+  const tb=$('btn-timer'); if(tb) tb.classList.toggle('inter-on', !!m); // le bouton minuteur prend l'état actif comme le robot
 }
 let cdTick=null;
 function startTimerCountdown(){
@@ -819,6 +883,9 @@ function stopTimerCountdown(){ clearInterval(cdTick); }
 
 /* ===================== RÉGLAGES (écrans détail) ===================== */
 function renderSettingsScreens(){
+  // profils (édition)
+  $('profils-rows').innerHTML=S.profiles.map(p=>'<div class="prow">'+pavHTML(p)+'<span class="tx"><b>'+esc(p.name)+'</b><span>'+(p.dob? 'né(e) le '+esc(p.dob)+' — '+p.age+' ans' : p.age+' ans')+'</span></span><button class="playbtn" data-edit="'+p.id+'" data-testid="edit-'+p.id+'" title="Modifier le profil"><svg viewBox="0 0 24 24" fill="none" stroke="#10231a" stroke-width="2.4" width="22"><path d="M4 20l4-1L20 7a2.1 2.1 0 0 0-3-3L5 16z"/></svg></button></div>').join('');
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openProfilForm(b.dataset.edit));
   // anti-zapping
   $('antizap-rows').innerHTML=S.profiles.map(p=>'<div class="prow">'+pavHTML(p)+'<span class="tx"><b>'+esc(p.name)+'</b><span>'+p.age+' ans</span></span><select class="sel" data-az="'+p.id+'"><option value="off"'+(st(p.id).antizap==='off'?' selected':'')+'>Désactiver</option><option value="15"'+(st(p.id).antizap==='15'?' selected':'')+'>15 sec</option><option value="30"'+(st(p.id).antizap==='30'?' selected':'')+'>30 sec</option><option value="60"'+(st(p.id).antizap==='60'?' selected':'')+'>60 sec</option></select></div>').join('');
   document.querySelectorAll('[data-az]').forEach(s=>s.onchange=()=>{ st(s.dataset.az).antizap=s.value; save(); });
@@ -1024,6 +1091,17 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 /* ===================== INIT ===================== */
 try{
   const vl = document.getElementById('ver-label'); if(vl) vl.textContent = 'Histoires — version ' + CONFIG.APP_VERSION;
+  // splash d'ouverture : petite musique + animation du logo, puis page des profils
+  try{
+    const sp=$('splash');
+    if(sp){
+      try{
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(AC){ const ac=new AC(); const notes=[523.25,659.25,783.99,1046.5]; let t=ac.currentTime+0.05; notes.forEach(f=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.18,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.45); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.5); t+=0.22; }); }
+      }catch(e){}
+      try{ setTimeout(()=>{ sp.classList.add('off'); }, 2400); }catch(e){ sp.classList.add('off'); }
+    }
+  }catch(e){}
   buildTimer();
   renderProfils();
   renderCats(); renderCars();
