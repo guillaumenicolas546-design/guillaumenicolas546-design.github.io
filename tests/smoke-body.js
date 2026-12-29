@@ -55,6 +55,7 @@ globalThis.__done = (async () => {
   ok('pas de case tirage au hasard', !q('#rand'));
   onNodeEnded(interState.ep.nodes[interState.node]); // simule la fin de la voix
   ok('carrousel de 3 icônes', qa('#carrousel .chitem').length === 3);
+  ok('carrousel: marges latérales 27% (dernier choix centrage possible)', __html.indexOf('padding:18px 27% 22px') !== -1);
   ok('icônes = images choix/*.jpg', qa('#carrousel .chitem img').length === 3 && q('#carrousel .chitem img').getAttribute('src').indexOf('choix/') === 0);
   ok('icSrc: repli par label quand pas de ic', (() => { globalThis.CHOIX_IMG = { cabane: 'data:image/jpeg;base64,AAAA' }; const s = icSrc({ label: 'Une cabane' }); delete globalThis.CHOIX_IMG; return s === 'data:image/jpeg;base64,AAAA'; })());
   qa('#carrousel .chitem')[0].click(); // icône 0 centrée dans le shim -> valide le choix

@@ -52,6 +52,7 @@ const sandbox = {
   scrollTo(){},
   requestAnimationFrame(cb){ return setTimeout(cb, 16); }
 };
+sandbox.__html = html;
 sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
