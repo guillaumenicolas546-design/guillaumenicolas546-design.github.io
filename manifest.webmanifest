@@ -1,7 +1,7 @@
 {
-  "name": "Histoires à écouter",
-  "short_name": "Écoute",
-  "description": "Bibliothèque d'histoires à écouter pour les enfants : lecture, histoires à choix, minuteur, profils.",
+  "name": "Labistoire",
+  "short_name": "Labistoire",
+  "description": "Des histoires à écouter pour les enfants : lecture, histoires à choix, minuteur, profils.",
   "lang": "fr",
   "start_url": ".",
   "scope": ".",
