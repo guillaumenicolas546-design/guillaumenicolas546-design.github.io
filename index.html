@@ -75,7 +75,7 @@ input[type=range]{flex:1;accent-color:#cfcfe6;}
 .choix .chic svg{width:30px;height:30px;}
 .choix.alt{background:#8ecae6;}
 .choix.rand{background:#c39bd3;}
-.carrousel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 2px 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.carrousel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 27% 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
 .carrousel::-webkit-scrollbar{display:none;}
 .chitem{flex:0 0 46%;max-width:46%;scroll-snap-align:center;border:none;background:var(--card);border-radius:22px;padding:12px;cursor:pointer;transition:transform .2s,box-shadow .2s;}
 .chitem img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;pointer-events:none;}
@@ -326,7 +326,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Histoires — version 1.2.1</div>
+    <div class="ver" id="ver-label">Histoires — version 1.2.2</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -419,7 +419,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.1'
+  APP_VERSION: '1.2.2'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -762,13 +762,22 @@ function icSrc(ch){ // "choix/cabane.jpg" -> data-URI embarquée si dispo, sinon
   return ch.ic;
 }
 function centerIndex(){
-  const car=carState.car, mid=car.scrollLeft+car.clientWidth/2; let best=0, bd=1e9;
-  Array.from(car.children).forEach((el,i)=>{ const c=el.offsetLeft+el.offsetWidth/2, d=Math.abs(c-mid); if(d<bd){ bd=d; best=i; } });
+  const car=carState.car, cr=car.getBoundingClientRect?car.getBoundingClientRect():{left:0,width:0};
+  const mid = cr.width ? cr.left+cr.width/2 : car.scrollLeft+(car.clientWidth||0)/2;
+  let best=0, bd=1e9;
+  Array.from(car.children).forEach((el,i)=>{
+    let c;
+    if(cr.width && el.getBoundingClientRect){ const b=el.getBoundingClientRect(); c = b.width ? b.left+b.width/2 : el.offsetLeft+el.offsetWidth/2; }
+    else c = (el.offsetLeft||0)+(el.offsetWidth||0)/2;
+    const d=Math.abs(c-mid); if(d<bd){ bd=d; best=i; }
+  });
   return best;
 }
 function markCenter(i){ Array.from(carState.car.children).forEach((el,j)=>el.classList.toggle('center', j===i)); }
 function scrollCarTo(i){
   const car=carState.car, el=car.children[i]; if(!el) return;
+  const cr=car.getBoundingClientRect?car.getBoundingClientRect():{left:0,width:0};
+  if(cr.width && el.getBoundingClientRect){ const b=el.getBoundingClientRect(); car.scrollTo({left:car.scrollLeft+(b.left+b.width/2)-(cr.left+cr.width/2),behavior:'smooth'}); return; }
   car.scrollTo({left: el.offsetLeft-(car.clientWidth-el.offsetWidth)/2, behavior:'smooth'});
 }
 function presentCar(i){
