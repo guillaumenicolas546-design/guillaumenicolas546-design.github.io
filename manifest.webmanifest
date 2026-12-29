@@ -1,0 +1,15 @@
+{
+  "name": "Histoires de la famille",
+  "short_name": "Histoires",
+  "description": "Bibliothèque d'histoires personnelles pour les enfants : lecture, histoires à choix, minuteur, profils.",
+  "lang": "fr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14142a",
+  "theme_color": "#262640",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
