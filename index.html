@@ -414,10 +414,6 @@ const DEMO_SERIES = [
  {id:'dragon-noir', titre:'Le dragon qui a peur du noir', categorie:'calme', age:2, interactif:false, art:'🐉', gradient:['#c3aed6','#8e9aaf'], resume:"Un petit dragon qui a peur du noir, et une veilleuse magique. Histoire douce pour le coucher.", episodes:[{id:'dragon-ep1', label:'S1:E1', titre:'La veilleuse magique', type:'lineaire', duree:240, texte:"Dans sa grotte, le petit dragon tremble quand la nuit tombe. Heureusement, sa veilleuse magique dessine des étoiles au plafond. Un, deux, trois... le dragon s'endort en comptant les étoiles. Dors bien, petit dragon."}]}
 ];
 
-/* Bibliothèque affichée : les séries du Drive si la bibliothèque n'est pas vide, sinon les histoires de démo intégrées (lues par synthèse vocale) */
-function seriesList(){ return (S.series && S.series.length) ? S.series : DEMO_SERIES; }
-function demoLib(){ return !(S.series && S.series.length); }
-
 /* ===================== ÉTAT ===================== */
 const LS_KEY = 'histoires.v1';
 const memStore = { v: null };
@@ -552,7 +548,7 @@ function tileHTML(s){
     + '<span class="lab">'+esc(s.titre)+'<span class="agetag">dès '+s.age+' ans</span></span></button>';
 }
 function renderCars(){
-  const f=seriesList().filter(visibleSerie);
+  const f=S.series.filter(visibleSerie);
   $('car-fav').innerHTML=f.filter(s=>S.favs.includes(s.id)).map(s=>tileHTML(s)).join('')||'<span class="empty">Aucun favori pour l\'instant.</span>';
   $('car-series').innerHTML=f.map(s=>tileHTML(s).replace('class="tile ','class="tile big ')).join('')||'<span class="empty">Aucune histoire de cette catégorie pour cet âge.</span>';
   $('car-soir').innerHTML=f.filter(s=>s.categorie==='calme'||!s.interactif).map(s=>tileHTML(s)).join('')||'<span class="empty">Rien de doux ici pour l\'instant.</span>';
@@ -564,7 +560,7 @@ function toggleInter(){ S.inter=!S.inter; save(); document.body.classList.toggle
 /* ===================== SÉRIE / ÉPISODES ===================== */
 let curSerie=null;
 function openSerie(id){
-  curSerie = seriesList().find(s=>s.id===id);
+  curSerie = S.series.find(s=>s.id===id);
   if(!curSerie) return;
   $('serie-titre').textContent=curSerie.titre;
   $('serie-resume').textContent=(curSerie.resume||'')+' — Catégorie '+ (CAT_LABEL[curSerie.categorie]||curSerie.categorie) +', dès '+curSerie.age+' ans'+(curSerie.interactif?' — histoire à choix':'');
@@ -578,10 +574,10 @@ function openSerie(id){
 }
 function renderSearch(q){
   q=(q||'').toLowerCase();
-  const all=[]; seriesList().forEach(s=>s.episodes.forEach(ep=>all.push({s,ep})));
+  const all=[]; S.series.forEach(s=>s.episodes.forEach(ep=>all.push({s,ep})));
   const f=all.filter(x=>!q || (x.s.titre+' '+x.ep.titre).toLowerCase().includes(q));
   $('srch-results').innerHTML=f.length? f.map(x=>'<div class="eprow"><span class="tx"><b>'+esc(x.s.titre)+' — '+esc(x.ep.titre)+'</b><span>'+esc(x.ep.label)+'</span></span><button class="epbtn" data-ep="'+x.ep.id+'" data-serie="'+x.s.id+'"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></button></div>').join('') : '<span class="empty">Aucun résultat.</span>';
-  document.querySelectorAll('#srch-results .epbtn').forEach(b=>b.onclick=()=>openEpisode(seriesList().find(s=>s.id===b.dataset.serie), b.dataset.ep));
+  document.querySelectorAll('#srch-results .epbtn').forEach(b=>b.onclick=()=>openEpisode(S.series.find(s=>s.id===b.dataset.serie), b.dataset.ep));
 }
 
 /* ===================== LECTEUR LINÉAIRE ===================== */
@@ -779,21 +775,21 @@ function renderSettingsScreens(){
   document.querySelectorAll('#seg-lang button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#seg-lang button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.lang=b.textContent; save(); });
   // compte
   $('compte-label').textContent = S.account? S.account : 'Se connecter avec Google';
-  $('compte-sub').textContent = S.account? 'Connecté — Histoires depuis votre Drive' : (DEMO? 'Mode démo (renseignez CLIENT_ID dans index.html)' : (demoLib()? 'Histoires de démo affichées — connectez votre Drive pour les vôtres' : 'Histoires depuis votre Drive'));
+  $('compte-sub').textContent = S.account? 'Connecté — Histoires depuis votre Drive' : (DEMO? 'Mode démo (renseignez CLIENT_ID dans index.html)' : 'Histoires depuis votre Drive');
   $('btn-deco').style.display = S.account? 'block':'none';
 }
 function renderDl(){
-  const rows = S.dl.map(id=>{ const s=seriesList().find(x=>x.id===id); return s? '<div class="dlrow"><span class="dcov" style="'+(s.coverUrl?'background-image:url('+s.coverUrl+')':'background:linear-gradient(135deg,'+s.gradient[0]+','+s.gradient[1]+')')+'"></span><span class="tx"><b>'+esc(s.titre)+'</b><span>téléchargé</span></span><button class="trash" data-del="'+id+'"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></button></div>':''; }).join('');
+  const rows = S.dl.map(id=>{ const s=S.series.find(x=>x.id===id); return s? '<div class="dlrow"><span class="dcov" style="'+(s.coverUrl?'background-image:url('+s.coverUrl+')':'background:linear-gradient(135deg,'+s.gradient[0]+','+s.gradient[1]+')')+'"></span><span class="tx"><b>'+esc(s.titre)+'</b><span>téléchargé</span></span><button class="trash" data-del="'+id+'"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></button></div>':''; }).join('');
   $('dl-list').innerHTML = rows || '<span class="empty">Rien de téléchargé pour l\'instant.</span>';
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ S.dl=S.dl.filter(x=>x!==b.dataset.del); save(); renderDl(); renderCars(); });
 }
-function downloadAll(){ if(DEMO || demoLib()){ toast('Histoires de démo : rien à télécharger, connectez Google Drive pour vos histoires.'); return; } toast('Téléchargement de toutes les histoires...'); }
-function downloadCurrent(){ if(!curEp) return; if(demoLib()){ toast('Histoire de démo : rien à télécharger.'); return; } if(!S.dl.includes(curEp.serie.id)){ S.dl.push(curEp.serie.id); save(); } renderCars(); toast('Histoire téléchargée.'); }
+function downloadAll(){ toast(DEMO?'Mode démo : rien à télécharger.':'Téléchargement de toutes les histoires...'); }
+function downloadCurrent(){ if(!curEp) return; if(!S.dl.includes(curEp.serie.id)){ S.dl.push(curEp.serie.id); save(); } renderCars(); toast('Histoire téléchargée.'); }
 
 /* ===================== STUDIO ===================== */
 let mediaRec=null, recChunks=[];
 function renderStudio(){
-  const all=[]; seriesList().forEach(s=>s.episodes.forEach(ep=>all.push({s,ep})));
+  const all=[]; S.series.forEach(s=>s.episodes.forEach(ep=>all.push({s,ep})));
   $('studio-list').innerHTML=all.map(x=>'<div class="eprow"><span class="tx"><b>'+esc(x.s.titre)+' — '+esc(x.ep.titre)+'</b><span>'+(S.voices[x.ep.id]?'voix perso enregistrée':'voix d\'origine')+'</span></span>'
     +'<button class="epbtn rec" data-rec="'+x.ep.id+'" title="Enregistrer ma voix"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/></svg></button>'
     +(S.voices[x.ep.id]?'<button class="epbtn" data-delvoice="'+x.ep.id+'" title="Supprimer ma voix" style="background:#ff8a00;"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3" fill="none"/></svg></button>':'')
@@ -918,7 +914,7 @@ async function connectGoogle(){
       // résout les couvertures d'épisodes manquantes
       S.series.forEach(s=>s.episodes.forEach(ep=>{ if(!ep.coverUrl && s.coverUrl) ep.coverUrl=s.coverUrl; }));
       save(); renderCats(); renderCars(); renderSettingsScreens();
-      toast('Connecté à Google Drive : '+S.series.length+' série(s) trouvée(s)'+(S.series.length?'':', histoires de démo affichées')+'.');
+      toast('Connecté à Google Drive : '+S.series.length+' série(s) trouvée(s).');
       show('s-reglages');
     }});
     tokenClient.requestAccessToken({prompt:'consent'});
