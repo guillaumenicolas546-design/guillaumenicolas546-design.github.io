@@ -273,6 +273,8 @@ body.nuit #phone{filter:brightness(.75);}
     <h2>Compte</h2>
     <div class="set" id="row-compte" onclick="connectGoogle()"><span class="ic" style="background:#ff8a00;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b id="compte-label">Se connecter avec Google</b><span id="compte-sub">Histoires depuis votre Drive</span></span><span class="chev">›</span></div>
+    <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+      <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
     <div class="ver">Histoires — version 1.0.0</div>
   </section>
@@ -415,8 +417,8 @@ function storeGet(){ try{ return localStorage.getItem(LS_KEY); }catch(e){ return
 function storeSet(v){ memStore.v = v; try{ localStorage.setItem(LS_KEY, v); }catch(e){} }
 let S;
 function load(){
-  try{ const s = JSON.parse(storeGet()||'null'); if(s) return s; }catch(e){}
-  const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], cat:'tout', mode:'parent', profil:null, inter:false, randMode:true, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null};
+  try{ const s = JSON.parse(storeGet()||'null'); if(s){ s.played=s.played||[]; return s; } }catch(e){}
+  const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, randMode:true, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null};
   if(!s.profiles.length){
     s.profiles=[{id:'anelia',name:'Anélia',age:7,av:'cat'},{id:'mewen',name:'Méwen',age:2,av:'robot'}];
     s.settings={anelia:{antizap:'off',timer:90,barre:true,nav7:false,plus7:true,nuit:false}, mewen:{antizap:'off',timer:30,barre:false,nav7:false,plus7:false,nuit:false}};
@@ -427,6 +429,7 @@ function load(){
 S = load();
 function save(){ storeSet(JSON.stringify(S)); if(drive.ready) syncAppData(); }
 function st(pid){ return S.settings[pid] || (S.settings[pid]={antizap:'off',timer:null,barre:false,nav7:false,plus7:false,nuit:false}); }
+function markPlayed(id){ if(S.played && !S.played.includes(id)){ S.played.push(id); save(); } }
 function profil(){ return S.profiles.find(p=>p.id===S.profil) || S.profiles[0]; }
 
 /* ===================== OUTILS ===================== */
@@ -484,7 +487,7 @@ function addProfil(){
 
 /* ===================== PIN ===================== */
 let pinVal='', pinTarget=null, pinCreate=null;
-function openPin(a){ pinTarget=a; pinVal=''; pinCreate = !S.pin; renderPin(); $('pinpad').classList.add('on'); $('pin-title').textContent = pinCreate?'Choisissez un code PIN (4 chiffres)':'Code PIN parent'; $('pin-hint').textContent = pinCreate?'À retenir : il protégera l\'espace parents sur cet appareil':'Démo : 1234'; }
+function openPin(a){ pinTarget=a; pinVal=''; pinCreate = !S.pin; renderPin(); $('pinpad').classList.add('on'); $('pin-title').textContent = pinCreate?'Choisissez un code PIN (4 chiffres)':'Code PIN parent'; $('pin-hint').textContent = pinCreate?'À retenir : il protégera l\'espace parents sur cet appareil':(DEMO?'Démo : 1234':'Code actuel requis'); }
 function closePin(){ $('pinpad').classList.remove('on'); }
 function renderPin(){ $('pindots').innerHTML=[0,1,2,3].map(i=>'<span class="dot'+(i<pinVal.length?' f':'')+'"></span>').join(''); $('pinmsg').textContent=''; }
 function pinKey(k){
@@ -498,7 +501,10 @@ function pinKey(k){
     return;
   }
   // vérification
-  if(pinVal===S.pin){ closePin(); runPin(pinTarget); }
+  if(pinVal===S.pin){
+    if(pinTarget==='change'){ pinCreate=true; pinVal=''; renderPin(); $('pin-title').textContent='Nouveau code PIN (4 chiffres)'; $('pin-hint').textContent='À retenir : il protégera l\'espace parents sur cet appareil'; return; }
+    closePin(); runPin(pinTarget);
+  }
   else { pinVal=''; renderPin(); $('pinmsg').textContent='PIN incorrect'; }
 }
 function pinDel(){ pinVal=pinVal.slice(0,-1); renderPin(); }
@@ -509,6 +515,7 @@ function runPin(a){
 }
 
 /* ===================== ACCUEIL ===================== */
+function allPlayed(s){ return s.episodes && s.episodes.length>0 && s.episodes.every(e=>S.played && S.played.includes(e.id)); }
 function visibleSerie(s){
   if(!S.profil) return true;
   const p=profil(), stt=st(p.id);
@@ -530,7 +537,7 @@ function tileHTML(s){
   return '<button class="tile '+(s.interactif?'interactive':'')+'" data-testid="tile-'+s.id+'" data-serie="'+s.id+'">'
     + coverHTML(s)
     + '<span class="badge heart '+(S.favs.includes(s.id)?'on':'')+'" data-fav="'+s.id+'">♥</span>'
-    + '<span class="badge ok '+(S.dl.includes(s.id)?'on':'')+'">✓</span>'
+    + '<span class="badge ok '+((S.dl.includes(s.id)||allPlayed(s))?'on':'')+'" title="'+(S.dl.includes(s.id)?'téléchargé':'déjà écouté')+'">✓</span>'
     + (s.interactif?'<span class="badge int">à choix</span>':'')
     + '<span class="lab">'+esc(s.titre)+'<span class="agetag">dès '+s.age+' ans</span></span></button>';
 }
@@ -553,7 +560,7 @@ function openSerie(id){
   $('serie-resume').textContent=(curSerie.resume||'')+' — Catégorie '+ (CAT_LABEL[curSerie.categorie]||curSerie.categorie) +', dès '+curSerie.age+' ans'+(curSerie.interactif?' — histoire à choix':'');
   $('ep-list').innerHTML=curSerie.episodes.map(ep=>{
     const dl = S.dl.includes(curSerie.id);
-    return '<div class="eprow"><span class="tx"><b>'+esc(ep.label+' — '+ep.titre)+'</b><span>'+(ep.type==='interactif'?'histoire à choix':'durée '+fmt(ep.duree||0))+(dl?' — téléchargé':'')+'</span></span>'
+    return '<div class="eprow"><span class="tx"><b>'+esc(ep.label+' — '+ep.titre)+'</b><span>'+(ep.type==='interactif'?'histoire à choix':'durée '+fmt(ep.duree||0))+(dl?' — téléchargé':'')+(S.played.includes(ep.id)?' — écouté ✓':'')+'</span></span>'
       +'<button class="epbtn" data-testid="ep-'+ep.id+'" data-ep="'+ep.id+'" title="Lire"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></button></div>';
   }).join('');
   document.querySelectorAll('.epbtn').forEach(b=>b.onclick=()=>openEpisode(curSerie, b.dataset.ep));
@@ -599,8 +606,8 @@ function setPlay(p){
   $('picon').innerHTML=p?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>';
   clearInterval(tick); clearInterval(simTick);
   if(p){
-    if(audio.src){ audio.play().catch(()=>{}); tick=setInterval(()=>{ cur=audio.currentTime; $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(audio.ended||cur>=total) setPlay(false); },250); }
-    else { simTick=setInterval(()=>{ cur=Math.min(total,cur+1); $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(cur>=total) setPlay(false); },1000); speakNode(curEp.ep.texte||''); }
+    if(audio.src){ audio.play().catch(()=>{}); tick=setInterval(()=>{ cur=audio.currentTime; $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(audio.ended||cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },250); }
+    else { simTick=setInterval(()=>{ cur=Math.min(total,cur+1); $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },1000); speakNode(curEp.ep.texte||''); }
     startTimerCountdown();
   } else { if(audio.src) audio.pause(); stopTimerCountdown(); }
 }
@@ -623,6 +630,7 @@ function renderNode(){
   const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+s.gradient[0]+','+s.gradient[1]+')';
   $('scene').style.cssText=cov+';min-height:140px;';
   $('ptext').textContent=n.texte;
+  if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
   const c=$('choix'); c.innerHTML='';
   n.choix.forEach((ch,i)=>{
     const b=document.createElement('button');
@@ -665,6 +673,7 @@ function mark(el,i){ [...el.children].forEach((c,j)=>c.classList.toggle('sel',j=
 function openWheelFor(pid, fromHome){
   timerTarget=pid; timerFromHome=!!fromHome;
   const m=st(pid).timer||90; selH=Math.floor(m/60); selM=Math.round((m%60)/5)*5;
+  renderTimerPills();
   $('wh').scrollTop=selH*IH; mark($('wh'),selH);
   $('wm').scrollTop=(selM/5)*IH; mark($('wm'),Math.round(selM/5));
   show('s-timer');
