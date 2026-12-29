@@ -53,9 +53,17 @@ globalThis.__done = (async () => {
   ok('mode choix: écran interactif ouvert', q('#s-inter').classList.contains('on'));
   ok('texte du nœud s1', q('#ptext').textContent.includes('merveille'));
   ok('pas de case tirage au hasard', !q('#rand'));
+  ok('barre inter: bouton play/pause présent', !!q('[data-testid="inter-play"]'));
+  ok('barre inter: progression réglable (ibar non disabled)', q('#ibar').disabled === false);
+  q('[data-testid="inter-play"]').click();
+  ok('barre inter: pause -> classe play', q('#ibtn').className === 'play');
+  seekInter(42);
+  ok('barre inter: seek affiche 00:42', q('#itcur').textContent === '00:42');
+  q('[data-testid="inter-play"]').click();
+  ok('barre inter: reprise -> classe pause', q('#ibtn').className === 'pause');
   onNodeEnded(interState.ep.nodes[interState.node]); // simule la fin de la voix
   ok('carrousel de 3 icônes', qa('#carrousel .chitem').length === 3);
-  ok('carrousel: marges latérales 27% (dernier choix centrage possible)', __html.indexOf('padding:18px 27% 22px') !== -1);
+  ok('carrousel: marges 20% + tuiles 100% (grandes icônes, dernier choix centrable)', __html.indexOf('padding:18px 20% 22px') !== -1 && __html.indexOf('.chitem{flex:0 0 100%;') !== -1);
   ok('icônes = images choix/*.jpg', qa('#carrousel .chitem img').length === 3 && q('#carrousel .chitem img').getAttribute('src').indexOf('choix/') === 0);
   ok('icSrc: repli par label quand pas de ic', (() => { globalThis.CHOIX_IMG = { cabane: 'data:image/jpeg;base64,AAAA' }; const s = icSrc({ label: 'Une cabane' }); delete globalThis.CHOIX_IMG; return s === 'data:image/jpeg;base64,AAAA'; })());
   qa('#carrousel .chitem')[0].click(); // icône 0 centrée dans le shim -> valide le choix
