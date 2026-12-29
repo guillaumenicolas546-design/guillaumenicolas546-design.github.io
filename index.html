@@ -75,6 +75,13 @@ input[type=range]{flex:1;accent-color:#cfcfe6;}
 .choix .chic svg{width:30px;height:30px;}
 .choix.alt{background:#8ecae6;}
 .choix.rand{background:#c39bd3;}
+.carrousel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 2px 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.carrousel::-webkit-scrollbar{display:none;}
+.chitem{flex:0 0 46%;max-width:46%;scroll-snap-align:center;border:none;background:var(--card);border-radius:22px;padding:12px;cursor:pointer;transition:transform .2s,box-shadow .2s;}
+.chitem img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;pointer-events:none;}
+.chitem svg{width:100%;height:auto;pointer-events:none;}
+.chitem>span{pointer-events:none;}
+.chitem.center{transform:scale(1.07);box-shadow:0 0 0 3px var(--accent);}
 .randline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:6px 0 2px;}
 .set{display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid #33335a;cursor:pointer;}
 .set .ic{width:42px;height:42px;border-radius:50%;flex:0 0 42px;display:flex;align-items:center;justify-content:center;}
@@ -192,7 +199,7 @@ body.nuit #phone{filter:brightness(.75);}
   <section class="screen" id="s-conseils">
     <h1>Conseils</h1>
     <div class="card"><b>Le rituel du coucher</b>Une histoire douce, le minuteur réglé, la lumière tamisée. L'histoire s'arrête toute seule.</div>
-    <div class="card"><b>Le mode interactif</b>Votre enfant choisit la suite de l'histoire. En mode simple, le choix est tiré au hasard à la fin de la voix.</div>
+    <div class="card"><b>Le bouton robot</b>Robot éteint : chaque histoire défile toute seule, comme une simple histoire, et si elle est à choix, la suite est tirée au hasard à la fin de la voix. Robot allumé : seules les histoires à choix sont proposées, et votre enfant choisit la suite avec les images.</div>
     <div class="card"><b>Âge et contenus</b>Chaque histoire indique un âge. Les histoires +7 ans se règlent dans l'espace parents, par profil.</div>
     <div class="card"><b>La Flaam</b>Pour transférer une histoire sur une Lunii Flaam, ouvrez le pack STUdio depuis un ordinateur.</div>
   </section>
@@ -226,7 +233,6 @@ body.nuit #phone{filter:brightness(.75);}
     <div id="scene"></div>
     <div id="ptext" data-testid="inter-texte"></div>
     <div class="pctl" id="inter-bar" style="display:none"><span class="t" id="itcur">00:00</span><input type="range" id="ibar" min="0" max="100" value="0" disabled/><span class="t" id="ittot">00:00</span></div>
-    <label class="randline"><input type="checkbox" id="rand" data-testid="rand" checked onchange="S.randMode=this.checked;save(); if(interState) renderNode();"/> En mode simple, pas de choix : une barre de lecture et la suite est tirée au hasard à la fin de la voix</label>
     <div id="choix"></div>
     <div style="height:12px"></div>
   </section>
@@ -279,7 +285,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver">Histoires — version 1.0.0</div>
+    <div class="ver">Histoires — version 1.1.0</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -362,6 +368,7 @@ body.nuit #phone{filter:brightness(.75);}
   <div id="toast"></div>
 </div>
 
+<script src="choix.js"></script>
 <script>
 'use strict';
 /* ===================== CONFIG ===================== */
@@ -370,7 +377,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.0.0'
+  APP_VERSION: '1.1.0'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -390,23 +397,23 @@ const CAT_ART = {aventure:'🧭',conte:'📖',calme:'🌙',drôle:'😄',bricolo
 
 /* ===================== DONNÉES DÉMO ===================== */
 const LYA_NODES = {
- s1:{texte:"À Varades, dans le grenier de la maison, Lya grimpe sur une vieille malle avec son grand frère Méwen. Derrière des toiles d'araignée, une énorme boîte en carton brille au soleil. Sur le couvercle, trois gros boutons colorés : CABANE, VOITURE, ROBOT. Soudain, la boîte ronronne : « Appuie sur un bouton, et je fabriquerai ta merveille ! » Que choisit Lya ?", audio:null, choix:[{label:'Une cabane',to:'a1',ic:'🏠'},{label:'Une voiture',to:'b1',ic:'🚗'},{label:'Un robot',to:'c1',ic:'🤖'}]},
- a1:{texte:"Lya appuie sur CABANE. La machine avale la boîte d'un coup, fait trois tours sur elle-même... et crache une magnifique cabane en carton, avec un toit pointu et une petite porte qui couine. « Encore un appui ! » dit la machine.", audio:null, choix:[{label:'Une fenêtre ronde',to:'a2',ic:'🪟'},{label:'Un toboggan',to:'a3',ic:'🛝'}]},
- a2:{texte:"Avec ses ciseaux, Lya découpe une jolie fenêtre ronde. À l'intérieur de la cabane, elle installe sa dînette en carton, deux assiettes dessinées, et prépare le goûter pour Méwen.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
- a3:{texte:"Un toboggan rouge dévale du toit de la cabane. Lya glisse en riant, Méwen glisse derrière elle. En bas, ils atterrissent dans un tas de feuilles mortes. Le meilleur toboggan du monde.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
- b1:{texte:"Lya appuie sur VOITURE. La machine s'emballe, klaxonne, et fabrique une voiture rouge à pédales, avec des phares qui clignotent. Deux boutons s'allument : DÉCAPOTABLE ou CAMION DE POMPIERS.", audio:null, choix:[{label:'Une décapotable',to:'b2',ic:'🏎️'},{label:'Un camion de pompiers',to:'b3',ic:'🚒'}]},
- b2:{texte:"Lya tire le toit : la voiture devient décapotable, le vent dans les cheveux. « Où allons-nous ? » demande Méwen.", audio:null, choix:[{label:"Partir à l'aventure",to:'b4',ic:'🧭'},{label:'Aller manger des glaces',to:'b5',ic:'🍦'}]},
- b3:{texte:"La machine peint la voiture en rouge et ajoute une sirène qui fait wii-ii. Lya enfile son casque de pompier en carton.", audio:null, choix:[{label:'Sauver le chat du voisin',to:'b6',ic:'🐱'},{label:'Arroser le jardin de mamie',to:'b5',ic:'💧'}]},
- b4:{texte:"La décapotable file sur les petits chemins. Lya et Méwen découvrent une cabane au fond des bois, avec des lucioles qui dansent. Ils décident d'y dormir sous les étoiles.", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'▶️'}]},
- b5:{texte:"Direction le glacier du village. Deux boules : fraise et chocolat. La machine à merveilles a même prévu les cornets en gaufre.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
- b6:{texte:"La sirène fait wii-ii ! Le chat du voisin est coincé dans le grand arbre du jardin. Lya grimpe à l'échelle en carton, attrape le chat tout tremblant, et le voisin applaudit très fort. Quelle héroïne !", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'▶️'}]},
- c1:{texte:"Lya appuie sur ROBOT. La machine se tortille et fabrique un robot avec des boîtes de conserve, des rouleaux de papier toilette et des bras en cintres. Il a des yeux-boutons et un grand sourire en carton.", audio:null, choix:[{label:'Lui apprendre à danser',to:'c2',ic:'💃'},{label:'Lui demander de ranger le grenier',to:'c3',ic:'🧹'}]},
- c2:{texte:"Le robot met de la musique. Il danse le disco, les bras en l'air ! Lya et Méwen tournent en rond avec lui dans le grenier.", audio:null, choix:[{label:'Une valse lente',to:'c4',ic:'🎻'},{label:'Le moonwalk',to:'c5',ic:'🕺'}]},
- c3:{texte:"« Range le grenier ! » ordonne Lya. Le robot avale les affaires une par une... et les recrache tout en désordre. Fou rire général dans le grenier.", audio:null, choix:[{label:'Recommencer le rangement',to:'c4',ic:'🧹'},{label:'Lui pardonner',to:'c5',ic:'🤖'}]},
- c4:{texte:"Le robot propose un câlin. Ses bras en cintres sont tout doux. Lya s'endort contre lui, bercée par son ronronnement de machine.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
- c5:{texte:"Le robot fait le moonwalk jusqu'au fond du grenier, et range enfin chaque chose à sa place. Même la vieille malle brille. Lya et Méwen applaudissent très fort.", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'▶️'}]},
- fin1:{texte:"Ce soir-là, Lya s'endort dans son lit, la tête pleine de merveilles. La machine à merveilles ronronne dans le grenier, comme un gros chat heureux. Demain, sur quel bouton appuiera Lya ? FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'🔁'}]},
- fin2:{texte:"Le soleil se couche sur Varades. Lya et Méwen rentrent à la maison pour le dîner, le cœur gros de bonheur. Dans le grenier, la machine ronronne : « À demain, les bricoleurs ! » FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'🔁'}]}
+ s1:{texte:"À Varades, dans le grenier de la maison, Lya grimpe sur une vieille malle avec son grand frère Méwen. Derrière des toiles d'araignée, une énorme boîte en carton brille au soleil. Sur le couvercle, trois gros boutons colorés : CABANE, VOITURE, ROBOT. Soudain, la boîte ronronne : « Appuie sur un bouton, et je fabriquerai ta merveille ! » Que choisit Lya ?", audio:null, choix:[{label:'Une cabane',to:'a1',ic:'choix/cabane.jpg'},{label:'Une voiture',to:'b1',ic:'choix/voiture.jpg'},{label:'Un robot',to:'c1',ic:'choix/robot.jpg'}]},
+ a1:{texte:"Lya appuie sur CABANE. La machine avale la boîte d'un coup, fait trois tours sur elle-même... et crache une magnifique cabane en carton, avec un toit pointu et une petite porte qui couine. « Encore un appui ! » dit la machine.", audio:null, choix:[{label:'Une fenêtre ronde',to:'a2',ic:'choix/fenetre-ronde.jpg'},{label:'Un toboggan',to:'a3',ic:'choix/toboggan.jpg'}]},
+ a2:{texte:"Avec ses ciseaux, Lya découpe une jolie fenêtre ronde. À l'intérieur de la cabane, elle installe sa dînette en carton, deux assiettes dessinées, et prépare le goûter pour Méwen.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'choix/continuer.jpg'}]},
+ a3:{texte:"Un toboggan rouge dévale du toit de la cabane. Lya glisse en riant, Méwen glisse derrière elle. En bas, ils atterrissent dans un tas de feuilles mortes. Le meilleur toboggan du monde.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'choix/continuer.jpg'}]},
+ b1:{texte:"Lya appuie sur VOITURE. La machine s'emballe, klaxonne, et fabrique une voiture rouge à pédales, avec des phares qui clignotent. Deux boutons s'allument : DÉCAPOTABLE ou CAMION DE POMPIERS.", audio:null, choix:[{label:'Une décapotable',to:'b2',ic:'choix/decapotable.jpg'},{label:'Un camion de pompiers',to:'b3',ic:'choix/camion-pompiers.jpg'}]},
+ b2:{texte:"Lya tire le toit : la voiture devient décapotable, le vent dans les cheveux. « Où allons-nous ? » demande Méwen.", audio:null, choix:[{label:"Partir à l'aventure",to:'b4',ic:'choix/aventure.jpg'},{label:'Aller manger des glaces',to:'b5',ic:'choix/glaces.jpg'}]},
+ b3:{texte:"La machine peint la voiture en rouge et ajoute une sirène qui fait wii-ii. Lya enfile son casque de pompier en carton.", audio:null, choix:[{label:'Sauver le chat du voisin',to:'b6',ic:'choix/sauver-chat.jpg'},{label:'Arroser le jardin de mamie',to:'b5',ic:'choix/arroser-jardin.jpg'}]},
+ b4:{texte:"La décapotable file sur les petits chemins. Lya et Méwen découvrent une cabane au fond des bois, avec des lucioles qui dansent. Ils décident d'y dormir sous les étoiles.", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'choix/continuer.jpg'}]},
+ b5:{texte:"Direction le glacier du village. Deux boules : fraise et chocolat. La machine à merveilles a même prévu les cornets en gaufre.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'choix/continuer.jpg'}]},
+ b6:{texte:"La sirène fait wii-ii ! Le chat du voisin est coincé dans le grand arbre du jardin. Lya grimpe à l'échelle en carton, attrape le chat tout tremblant, et le voisin applaudit très fort. Quelle héroïne !", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'choix/continuer.jpg'}]},
+ c1:{texte:"Lya appuie sur ROBOT. La machine se tortille et fabrique un robot avec des boîtes de conserve, des rouleaux de papier toilette et des bras en cintres. Il a des yeux-boutons et un grand sourire en carton.", audio:null, choix:[{label:'Lui apprendre à danser',to:'c2',ic:'choix/danser.jpg'},{label:'Lui demander de ranger le grenier',to:'c3',ic:'choix/ranger.jpg'}]},
+ c2:{texte:"Le robot met de la musique. Il danse le disco, les bras en l'air ! Lya et Méwen tournent en rond avec lui dans le grenier.", audio:null, choix:[{label:'Une valse lente',to:'c4',ic:'choix/valse.jpg'},{label:'Le moonwalk',to:'c5',ic:'choix/moonwalk.jpg'}]},
+ c3:{texte:"« Range le grenier ! » ordonne Lya. Le robot avale les affaires une par une... et les recrache tout en désordre. Fou rire général dans le grenier.", audio:null, choix:[{label:'Recommencer le rangement',to:'c4',ic:'choix/ranger.jpg'},{label:'Lui pardonner',to:'c5',ic:'choix/pardonner.jpg'}]},
+ c4:{texte:"Le robot propose un câlin. Ses bras en cintres sont tout doux. Lya s'endort contre lui, bercée par son ronronnement de machine.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'choix/continuer.jpg'}]},
+ c5:{texte:"Le robot fait le moonwalk jusqu'au fond du grenier, et range enfin chaque chose à sa place. Même la vieille malle brille. Lya et Méwen applaudissent très fort.", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'choix/continuer.jpg'}]},
+ fin1:{texte:"Ce soir-là, Lya s'endort dans son lit, la tête pleine de merveilles. La machine à merveilles ronronne dans le grenier, comme un gros chat heureux. Demain, sur quel bouton appuiera Lya ? FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'choix/rejouer.jpg'}]},
+ fin2:{texte:"Le soleil se couche sur Varades. Lya et Méwen rentrent à la maison pour le dîner, le cœur gros de bonheur. Dans le grenier, la machine ronronne : « À demain, les bricoleurs ! » FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'choix/rejouer.jpg'}]}
 };
 const DEMO_SERIES = [
  {id:'lya-machine', titre:"Lya et la machine à merveilles", categorie:'bricolo', age:4, interactif:true, art:'🤖', gradient:['#ffb4a2','#ff9f6e'], resume:"Dans le grenier de Varades, Lya trouve une boîte à trois boutons : cabane, voiture, robot. Chaque appui fabrique une merveille.", episodes:[{id:'lya-machine-ep1', label:'S1:E1', titre:'La machine à merveilles', type:'interactif', duree:300, start:'s1', nodes:LYA_NODES}]},
@@ -422,7 +429,7 @@ function storeSet(v){ memStore.v = v; try{ localStorage.setItem(LS_KEY, v); }cat
 let S;
 function load(){
   try{ const s = JSON.parse(storeGet()||'null'); if(s){ s.played=s.played||[]; return s; } }catch(e){}
-  const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, randMode:true, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null};
+  const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null};
   if(!s.profiles.length){
     s.profiles=[{id:'anelia',name:'Anélia',age:7,av:'cat'},{id:'mewen',name:'Méwen',age:2,av:'robot'}];
     s.settings={anelia:{antizap:'off',timer:90,barre:true,nav7:false,plus7:true,nuit:false}, mewen:{antizap:'off',timer:30,barre:false,nav7:false,plus7:false,nuit:false}};
@@ -521,6 +528,7 @@ function runPin(a){
 /* ===================== ACCUEIL ===================== */
 function allPlayed(s){ return s.episodes && s.episodes.length>0 && s.episodes.every(e=>S.played && S.played.includes(e.id)); }
 function visibleSerie(s){
+  if(S.inter && !s.interactif) return false; // mode choix : seules les histoires à choix
   if(!S.profil) return true;
   const p=profil(), stt=st(p.id);
   if(S.cat!=='tout' && s.categorie!==S.cat) return false;
@@ -555,7 +563,7 @@ function renderCars(){
   document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openSerie(t.dataset.serie));
   document.querySelectorAll('.badge.heart').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.fav; const i=S.favs.indexOf(id); if(i>=0)S.favs.splice(i,1); else S.favs.push(id); save(); renderCars(); });
 }
-function toggleInter(){ S.inter=!S.inter; save(); document.body.classList.toggle('inter',S.inter); $('btn-inter').classList.toggle('inter-on',S.inter); }
+function toggleInter(){ S.inter=!S.inter; save(); document.body.classList.toggle('inter',S.inter); $('btn-inter').classList.toggle('inter-on',S.inter); renderCars(); }
 
 /* ===================== SÉRIE / ÉPISODES ===================== */
 let curSerie=null;
@@ -590,14 +598,15 @@ function openEpisode(serie, epId){
   const now=Date.now();
   if(az>0 && lastOpenAt && (now-lastOpenAt)/1000 < az && curEp){ toast('Encore un peu avant de changer d\'histoire !'); return; }
   lastOpenAt=now; curEp={serie,ep};
-  if(ep.type==='interactif'){ openInter(serie, ep); return; }
+  if(ep.type==='interactif' && S.inter){ openInter(serie, ep); return; } // mode choix uniquement
   $('ptitle').textContent=serie.titre+' — '+ep.titre;
   const cov = serie.coverUrl ? 'background-image:url('+serie.coverUrl+')' : 'background:linear-gradient(135deg,'+serie.gradient[0]+','+serie.gradient[1]+')';
   $('pcover').style.cssText=cov;
   total=ep.duree||0; cur=0; $('ttot').textContent=fmt(total); $('tcur').textContent='00:00'; $('pbar').max=total||100; $('pbar').value=0;
   setPlay(false);
   show('s-player');
-  loadEpisodeAudio(ep, serie);
+  if(ep.type==='interactif'){ linState={serie,ep,node:ep.start||'s1'}; setPlay(true); } // mode écoute simple : histoire à choix aplatie, choix tirés au hasard
+  else { linState=null; loadEpisodeAudio(ep, serie); }
 }
 function loadEpisodeAudio(ep, serie){
   const voice = S.voices[ep.id];
@@ -610,24 +619,49 @@ function setPlay(p){
   playing=p;
   const b=$('bigbtn'); b.className=p?'pause':'play';
   $('picon').innerHTML=p?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>';
-  clearInterval(tick); clearInterval(simTick);
+  clearInterval(tick); clearInterval(simTick); clearInterval(linTick);
   if(p){
+    if(linState){ playLinNode(); startTimerCountdown(); return; }
     if(audio.src){ audio.play().catch(()=>{}); tick=setInterval(()=>{ cur=audio.currentTime; $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(audio.ended||cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },250); }
     else { simTick=setInterval(()=>{ cur=Math.min(total,cur+1); $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },1000); speakNode(curEp.ep.texte||''); }
     startTimerCountdown();
-  } else { if(audio.src) audio.pause(); stopTimerCountdown(); }
+  } else { if(audio.src) audio.pause(); try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} stopTimerCountdown(); }
 }
 function togglePlay(){ setPlay(!playing); }
 function seek(v){ cur=+v; if(audio.src && total) audio.currentTime=Math.min(cur, audio.duration||cur); $('tcur').textContent=fmt(cur); $('pbar').value=cur; }
-function closePlayer(){ setPlay(false); show(S.mode==='enfant'?'s-home':'s-serie'); }
+function closePlayer(){ linState=null; setPlay(false); show(S.mode==='enfant'?'s-home':'s-serie'); }
+
+/* Histoire à choix en mode écoute simple : déroulée dans le lecteur normal, choix tirés au hasard à la fin de chaque voix. */
+let linState=null, linTick=null;
+function startLinBar(){ clearInterval(linTick); linTick=setInterval(()=>{ cur=Math.min(total,cur+1); $('pbar').value=cur; $('tcur').textContent=fmt(cur); },1000); }
+function linDone(n){
+  if(!linState || !playing) return;
+  if(/FIN\b/.test(n.texte||'')) markPlayed(linState.ep.id);
+  const ch=(n.choix&&n.choix.length)?(n.choix.length>1?n.choix[Math.floor(Math.random()*n.choix.length)]:n.choix[0]):null;
+  if(ch && linState.ep.nodes[ch.to]){ linState.node=ch.to; playLinNode(); } else setPlay(false);
+}
+function playLinNode(){
+  const n=linState.ep.nodes[linState.node]; if(!n){ setPlay(false); return; }
+  cur=0; total=linState.ep.duree||Math.max(10,Math.ceil((n.texte||'').length*0.035));
+  $('ttot').textContent=fmt(total); $('tcur').textContent='00:00'; $('pbar').max=total; $('pbar').value=0;
+  const done=()=>linDone(n);
+  const fit=()=>{ if(audio.duration){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=total; } };
+  const voice=S.voices[linState.ep.id];
+  if(voice){ audio.src=voice; audio.onended=done; audio.onloadedmetadata=fit; audio.play().catch(()=>{}); startLinBar(); return; }
+  if(n.audioUrl){ audio.src=n.audioUrl; audio.onended=done; audio.onloadedmetadata=fit; audio.play().catch(()=>{}); startLinBar(); return; }
+  if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ if(!linState) return; audio.src=u; audio.onended=done; audio.onloadedmetadata=fit; audio.play().catch(()=>{}); startLinBar(); }); return; }
+  audio.removeAttribute('src');
+  startLinBar();
+  speakNode(n.texte||'', done); // on attend la vraie fin de la voix, sans minuteur de secours
+}
 function speakNode(txt, onend){ if(!('speechSynthesis' in window)){ if(onend) setTimeout(onend, 50); return; } try{ const u=new SpeechSynthesisUtterance(txt); u.lang='fr-FR'; if(onend){ u.onend=onend; u.onerror=onend; } speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ if(onend) setTimeout(onend, 50); } }
 
 /* ===================== LECTEUR INTERACTIF ===================== */
 let interState=null;
 function openInter(serie, ep){
   interState={serie,ep,node:ep.start||'s1'};
+  carState=null;
   show('s-inter');
-  $('rand').checked=S.randMode;
   renderNode();
 }
 function renderNode(){
@@ -639,39 +673,76 @@ function renderNode(){
   $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
   $('ptext').textContent=n.texte;
   if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
-  const simple = S.randMode && n.choix.length>0;
-  $('inter-bar').style.display = simple ? 'flex' : 'none';
-  $('choix').style.display = simple ? 'none' : 'block';
-  $('choix').innerHTML = simple ? '' : '<div class="empty">🎧 écoute l\'histoire…</div>';
+  $('inter-bar').style.display='none';
+  $('choix').style.display='block';
+  $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>';
   playNodeAudio(n);
 }
 function onNodeEnded(n){
   if(!interState || n._ended) return;
   if(interState.ep.nodes[interState.node]!==n) return;
   n._ended=true;
-  if(S.randMode && n.choix.length>0){ // mode simple : enchaînement automatique à la fin de la voix
-    const ch = n.choix.length>1 ? n.choix[Math.floor(Math.random()*n.choix.length)] : n.choix[0];
-    interState.node=ch.to; renderNode(); return;
-  }
   revealChoices(n);
+}
+/* Carrousel d'icônes (images) défilant de droite à gauche. La voix annonce chaque icône arrêtée au centre. */
+let carState=null;
+function icSrc(ch){ // "choix/cabane.jpg" -> data-URI embarquée si dispo, sinon le chemin tel quel (fichier à côté de l'app ou URL Drive)
+  if(!ch.ic) return '';
+  if(/^data:image\//.test(ch.ic) || /^https?:/.test(ch.ic)) return ch.ic;
+  const m = typeof CHOIX_IMG!=='undefined' && ch.ic.match(/choix\/([\w-]+)\.(jpg|png)$/i);
+  if(m && CHOIX_IMG[m[1]]) return CHOIX_IMG[m[1]];
+  return ch.ic;
+}
+function centerIndex(){
+  const car=carState.car, mid=car.scrollLeft+car.clientWidth/2; let best=0, bd=1e9;
+  Array.from(car.children).forEach((el,i)=>{ const c=el.offsetLeft+el.offsetWidth/2, d=Math.abs(c-mid); if(d<bd){ bd=d; best=i; } });
+  return best;
+}
+function markCenter(i){ Array.from(carState.car.children).forEach((el,j)=>el.classList.toggle('center', j===i)); }
+function scrollCarTo(i){
+  const car=carState.car, el=car.children[i]; if(!el) return;
+  car.scrollTo({left: el.offsetLeft-(car.clientWidth-el.offsetWidth)/2, behavior:'smooth'});
+}
+function presentCar(i){
+  if(!carState || !carState.car.isConnected || !carState.presenting) return;
+  if(i>=carState.items.length) return; // présentation terminée : on reste sur la dernière icône, en attente du choix
+  carState.idx=i; markCenter(i); scrollCarTo(i);
+  speakNode(carState.items[i].label, ()=>{ setTimeout(()=>presentCar(i+1), 400); });
 }
 function revealChoices(n){
   const c=$('choix'); c.innerHTML='';
-  n.choix.forEach((ch,i)=>{
+  const items=n.choix||[];
+  const car=document.createElement('div');
+  car.className='carrousel'; car.id='carrousel'; car.dataset.testid='carrousel';
+  carState={car, items, idx:-1, presenting:true};
+  items.forEach((ch,i)=>{
     const b=document.createElement('button');
-    b.className='choix'+(i>0?' alt':''); b.dataset.to=ch.to;
-    if(ch.ic) b.innerHTML='<span class="chic">'+(ch.ic.indexOf('<')===0?ch.ic:'<span>'+ch.ic+'</span>')+'</span><span>'+esc(ch.label)+'</span>';
-    else b.textContent=ch.label;
-    b.onclick=()=>{ interState.node=ch.to; renderNode(); };
-    c.appendChild(b);
+    b.className='chitem'; b.dataset.to=ch.to; b.dataset.i=i;
+    const src=icSrc(ch);
+    if(src && (/^data:image\//.test(src) || /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(src))) b.innerHTML='<img src="'+src+'" alt="">';
+    else if(ch.ic && ch.ic.indexOf('<')===0) b.innerHTML=ch.ic;
+    else if(ch.ic) b.innerHTML='<span style="font-size:46px">'+ch.ic+'</span>';
+    else b.innerHTML='<span style="font-size:46px">⭐</span>';
+    b.onclick=()=>{
+      if(!carState || !carState.car.isConnected) return;
+      if(i===centerIndex()){ const to=ch.to; carState=null; interState.node=to; renderNode(); }
+      else scrollCarTo(i);
+    };
+    car.appendChild(b);
   });
-  if(S.randMode && n.choix.length>1){
-    const b=document.createElement('button');
-    b.className='choix rand'; b.dataset.testid='btn-random';
-    b.innerHTML='<span class="chic"><span>🎲</span></span><span>Tirage au hasard (mode simple)</span>';
-    b.onclick=()=>{ const ch=n.choix[Math.floor(Math.random()*n.choix.length)]; interState.node=ch.to; renderNode(); };
-    c.appendChild(b);
-  }
+  c.appendChild(car);
+  let deb=null;
+  car.addEventListener('scroll',()=>{
+    if(!carState || !carState.car.isConnected) return;
+    clearTimeout(deb);
+    deb=setTimeout(()=>{
+      if(!carState || !carState.car.isConnected) return;
+      const i=centerIndex(); markCenter(i);
+      if(!carState.presenting && i!==carState.idx){ carState.idx=i; speakNode(carState.items[i].label); } // icône arrêtée au centre : la voix relit le choix
+    },180);
+  },{passive:true});
+  car.addEventListener('pointerdown',()=>{ if(carState) carState.presenting=false; },{passive:true}); // défilement manuel : on arrête la présentation auto
+  presentCar(0);
 }
 let interTick=null, interDur=0, interStart=0;
 function startInterBar(dur){
@@ -693,15 +764,11 @@ function playNodeAudio(n){
   if(voice){ audio.src=voice; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||ep.duree||0); audio.play().catch(()=>{}); startInterBar(ep.duree||0); return; }
   if(n.audioUrl){ audio.src=n.audioUrl; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||0); audio.play().catch(()=>{}); startInterBar(n.duree||0); return; }
   if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ audio.src=u; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||0); audio.play().catch(()=>{}); startInterBar(0); }); return; }
-  // démo : synthèse vocale, fin détectée via onend, avec repli temporel
+  // démo : synthèse vocale ; on attend la vraie fin de la voix (onend) avant de passer à la suite
   speakNode(n.texte, done);
-  clearTimeout(window._rt);
-  const delay=Math.max(1200, Math.min(6000, (n.texte||'').length*30));
-  window._rt=setTimeout(done, delay);
-  startInterBar(delay/1000);
+  startInterBar(0);
 }
-function autoRand(n){ if(interState && S.randMode && n.choix.length>1){ const ch=n.choix[Math.floor(Math.random()*n.choix.length)]; interState.node=ch.to; renderNode(); } }
-function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} clearTimeout(window._rt); stopInterBar(); show('s-serie'); }
+function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} carState=null; stopInterBar(); show('s-serie'); }
 
 /* ===================== MINUTEUR ===================== */
 const IH=44; let selH=1, selM=30, timerTarget=null, timerFromHome=false;
