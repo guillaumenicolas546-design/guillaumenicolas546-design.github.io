@@ -70,7 +70,9 @@ input[type=range]{flex:1;accent-color:#cfcfe6;}
 .xbtn{background:var(--red);}
 #scene{width:100%;border-radius:18px;overflow:hidden;background:#000;min-height:140px;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;}
 #ptext{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;margin:12px 0;min-height:70px;}
-.choix{display:block;width:100%;margin:8px 0;padding:15px;font-size:16px;font-weight:800;border:none;border-radius:16px;cursor:pointer;background:var(--accent);color:#1e1e33;text-align:left;}
+.choix{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0;padding:15px;font-size:16px;font-weight:800;border:none;border-radius:16px;cursor:pointer;background:var(--accent);color:#1e1e33;text-align:left;}
+.choix .chic{flex:0 0 44px;height:44px;border-radius:12px;background:rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;font-size:26px;}
+.choix .chic svg{width:30px;height:30px;}
 .choix.alt{background:#8ecae6;}
 .choix.rand{background:#c39bd3;}
 .randline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:6px 0 2px;}
@@ -383,31 +385,32 @@ const CATS = [
  {id:'espace',label:'Espace',ic:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3c3 2 4.5 5.5 4.5 9l2.5 3-3.5-.5a9 9 0 0 1-7 0l-3.5.5 2.5-3C7.5 8.5 9 5 12 3z"/><circle cx="12" cy="10" r="2"/></svg>'}
 ];
 const CAT_LABEL = Object.fromEntries(CATS.map(c=>[c.id,c.label]));
+const CAT_ART = {aventure:'🧭',conte:'📖',calme:'🌙',drôle:'😄',bricolo:'🛠️',animaux:'🐞',espace:'🚀',tout:'⭐'};
 
 /* ===================== DONNÉES DÉMO ===================== */
 const LYA_NODES = {
- s1:{texte:"À Varades, dans le grenier de la maison, Lya grimpe sur une vieille malle avec son grand frère Méwen. Derrière des toiles d'araignée, une énorme boîte en carton brille au soleil. Sur le couvercle, trois gros boutons colorés : CABANE, VOITURE, ROBOT. Soudain, la boîte ronronne : « Appuie sur un bouton, et je fabriquerai ta merveille ! » Que choisit Lya ?", audio:null, choix:[{label:'Une cabane',to:'a1'},{label:'Une voiture',to:'b1'},{label:'Un robot',to:'c1'}]},
- a1:{texte:"Lya appuie sur CABANE. La machine avale la boîte d'un coup, fait trois tours sur elle-même... et crache une magnifique cabane en carton, avec un toit pointu et une petite porte qui couine. « Encore un appui ! » dit la machine.", audio:null, choix:[{label:'Une fenêtre ronde',to:'a2'},{label:'Un toboggan',to:'a3'}]},
- a2:{texte:"Avec ses ciseaux, Lya découpe une jolie fenêtre ronde. À l'intérieur de la cabane, elle installe sa dînette en carton, deux assiettes dessinées, et prépare le goûter pour Méwen.", audio:null, choix:[{label:'Continuer',to:'fin1'}]},
- a3:{texte:"Un toboggan rouge dévale du toit de la cabane. Lya glisse en riant, Méwen glisse derrière elle. En bas, ils atterrissent dans un tas de feuilles mortes. Le meilleur toboggan du monde.", audio:null, choix:[{label:'Continuer',to:'fin1'}]},
- b1:{texte:"Lya appuie sur VOITURE. La machine s'emballe, klaxonne, et fabrique une voiture rouge à pédales, avec des phares qui clignotent. Deux boutons s'allument : DÉCAPOTABLE ou CAMION DE POMPIERS.", audio:null, choix:[{label:'Une décapotable',to:'b2'},{label:'Un camion de pompiers',to:'b3'}]},
- b2:{texte:"Lya tire le toit : la voiture devient décapotable, le vent dans les cheveux. « Où allons-nous ? » demande Méwen.", audio:null, choix:[{label:"Partir à l'aventure",to:'b4'},{label:'Aller manger des glaces',to:'b5'}]},
- b3:{texte:"La machine peint la voiture en rouge et ajoute une sirène qui fait wii-ii. Lya enfile son casque de pompier en carton.", audio:null, choix:[{label:'Sauver le chat du voisin',to:'b6'},{label:'Arroser le jardin de mamie',to:'b5'}]},
- b4:{texte:"La décapotable file sur les petits chemins. Lya et Méwen découvrent une cabane au fond des bois, avec des lucioles qui dansent. Ils décident d'y dormir sous les étoiles.", audio:null, choix:[{label:'Continuer',to:'fin2'}]},
- b5:{texte:"Direction le glacier du village. Deux boules : fraise et chocolat. La machine à merveilles a même prévu les cornets en gaufre.", audio:null, choix:[{label:'Continuer',to:'fin1'}]},
- b6:{texte:"La sirène fait wii-ii ! Le chat du voisin est coincé dans le grand arbre du jardin. Lya grimpe à l'échelle en carton, attrape le chat tout tremblant, et le voisin applaudit très fort. Quelle héroïne !", audio:null, choix:[{label:'Continuer',to:'fin2'}]},
- c1:{texte:"Lya appuie sur ROBOT. La machine se tortille et fabrique un robot avec des boîtes de conserve, des rouleaux de papier toilette et des bras en cintres. Il a des yeux-boutons et un grand sourire en carton.", audio:null, choix:[{label:'Lui apprendre à danser',to:'c2'},{label:'Lui demander de ranger le grenier',to:'c3'}]},
- c2:{texte:"Le robot met de la musique. Il danse le disco, les bras en l'air ! Lya et Méwen tournent en rond avec lui dans le grenier.", audio:null, choix:[{label:'Une valse lente',to:'c4'},{label:'Le moonwalk',to:'c5'}]},
- c3:{texte:"« Range le grenier ! » ordonne Lya. Le robot avale les affaires une par une... et les recrache tout en désordre. Fou rire général dans le grenier.", audio:null, choix:[{label:'Recommencer le rangement',to:'c4'},{label:'Lui pardonner',to:'c5'}]},
- c4:{texte:"Le robot propose un câlin. Ses bras en cintres sont tout doux. Lya s'endort contre lui, bercée par son ronronnement de machine.", audio:null, choix:[{label:'Continuer',to:'fin1'}]},
- c5:{texte:"Le robot fait le moonwalk jusqu'au fond du grenier, et range enfin chaque chose à sa place. Même la vieille malle brille. Lya et Méwen applaudissent très fort.", audio:null, choix:[{label:'Continuer',to:'fin2'}]},
- fin1:{texte:"Ce soir-là, Lya s'endort dans son lit, la tête pleine de merveilles. La machine à merveilles ronronne dans le grenier, comme un gros chat heureux. Demain, sur quel bouton appuiera Lya ? FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1'}]},
- fin2:{texte:"Le soleil se couche sur Varades. Lya et Méwen rentrent à la maison pour le dîner, le cœur gros de bonheur. Dans le grenier, la machine ronronne : « À demain, les bricoleurs ! » FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1'}]}
+ s1:{texte:"À Varades, dans le grenier de la maison, Lya grimpe sur une vieille malle avec son grand frère Méwen. Derrière des toiles d'araignée, une énorme boîte en carton brille au soleil. Sur le couvercle, trois gros boutons colorés : CABANE, VOITURE, ROBOT. Soudain, la boîte ronronne : « Appuie sur un bouton, et je fabriquerai ta merveille ! » Que choisit Lya ?", audio:null, choix:[{label:'Une cabane',to:'a1',ic:'🏠'},{label:'Une voiture',to:'b1',ic:'🚗'},{label:'Un robot',to:'c1',ic:'🤖'}]},
+ a1:{texte:"Lya appuie sur CABANE. La machine avale la boîte d'un coup, fait trois tours sur elle-même... et crache une magnifique cabane en carton, avec un toit pointu et une petite porte qui couine. « Encore un appui ! » dit la machine.", audio:null, choix:[{label:'Une fenêtre ronde',to:'a2',ic:'🪟'},{label:'Un toboggan',to:'a3',ic:'🛝'}]},
+ a2:{texte:"Avec ses ciseaux, Lya découpe une jolie fenêtre ronde. À l'intérieur de la cabane, elle installe sa dînette en carton, deux assiettes dessinées, et prépare le goûter pour Méwen.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
+ a3:{texte:"Un toboggan rouge dévale du toit de la cabane. Lya glisse en riant, Méwen glisse derrière elle. En bas, ils atterrissent dans un tas de feuilles mortes. Le meilleur toboggan du monde.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
+ b1:{texte:"Lya appuie sur VOITURE. La machine s'emballe, klaxonne, et fabrique une voiture rouge à pédales, avec des phares qui clignotent. Deux boutons s'allument : DÉCAPOTABLE ou CAMION DE POMPIERS.", audio:null, choix:[{label:'Une décapotable',to:'b2',ic:'🏎️'},{label:'Un camion de pompiers',to:'b3',ic:'🚒'}]},
+ b2:{texte:"Lya tire le toit : la voiture devient décapotable, le vent dans les cheveux. « Où allons-nous ? » demande Méwen.", audio:null, choix:[{label:"Partir à l'aventure",to:'b4',ic:'🧭'},{label:'Aller manger des glaces',to:'b5',ic:'🍦'}]},
+ b3:{texte:"La machine peint la voiture en rouge et ajoute une sirène qui fait wii-ii. Lya enfile son casque de pompier en carton.", audio:null, choix:[{label:'Sauver le chat du voisin',to:'b6',ic:'🐱'},{label:'Arroser le jardin de mamie',to:'b5',ic:'💧'}]},
+ b4:{texte:"La décapotable file sur les petits chemins. Lya et Méwen découvrent une cabane au fond des bois, avec des lucioles qui dansent. Ils décident d'y dormir sous les étoiles.", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'▶️'}]},
+ b5:{texte:"Direction le glacier du village. Deux boules : fraise et chocolat. La machine à merveilles a même prévu les cornets en gaufre.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
+ b6:{texte:"La sirène fait wii-ii ! Le chat du voisin est coincé dans le grand arbre du jardin. Lya grimpe à l'échelle en carton, attrape le chat tout tremblant, et le voisin applaudit très fort. Quelle héroïne !", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'▶️'}]},
+ c1:{texte:"Lya appuie sur ROBOT. La machine se tortille et fabrique un robot avec des boîtes de conserve, des rouleaux de papier toilette et des bras en cintres. Il a des yeux-boutons et un grand sourire en carton.", audio:null, choix:[{label:'Lui apprendre à danser',to:'c2',ic:'💃'},{label:'Lui demander de ranger le grenier',to:'c3',ic:'🧹'}]},
+ c2:{texte:"Le robot met de la musique. Il danse le disco, les bras en l'air ! Lya et Méwen tournent en rond avec lui dans le grenier.", audio:null, choix:[{label:'Une valse lente',to:'c4',ic:'🎻'},{label:'Le moonwalk',to:'c5',ic:'🕺'}]},
+ c3:{texte:"« Range le grenier ! » ordonne Lya. Le robot avale les affaires une par une... et les recrache tout en désordre. Fou rire général dans le grenier.", audio:null, choix:[{label:'Recommencer le rangement',to:'c4',ic:'🧹'},{label:'Lui pardonner',to:'c5',ic:'🤖'}]},
+ c4:{texte:"Le robot propose un câlin. Ses bras en cintres sont tout doux. Lya s'endort contre lui, bercée par son ronronnement de machine.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
+ c5:{texte:"Le robot fait le moonwalk jusqu'au fond du grenier, et range enfin chaque chose à sa place. Même la vieille malle brille. Lya et Méwen applaudissent très fort.", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'▶️'}]},
+ fin1:{texte:"Ce soir-là, Lya s'endort dans son lit, la tête pleine de merveilles. La machine à merveilles ronronne dans le grenier, comme un gros chat heureux. Demain, sur quel bouton appuiera Lya ? FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'🔁'}]},
+ fin2:{texte:"Le soleil se couche sur Varades. Lya et Méwen rentrent à la maison pour le dîner, le cœur gros de bonheur. Dans le grenier, la machine ronronne : « À demain, les bricoleurs ! » FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'🔁'}]}
 };
 const DEMO_SERIES = [
- {id:'lya-machine', titre:"Lya et la machine à merveilles", categorie:'bricolo', age:4, interactif:true, gradient:['#ffb4a2','#ff9f6e'], resume:"Dans le grenier de Varades, Lya trouve une boîte à trois boutons : cabane, voiture, robot. Chaque appui fabrique une merveille.", episodes:[{id:'lya-machine-ep1', label:'S1:E1', titre:'La machine à merveilles', type:'interactif', duree:300, start:'s1', nodes:LYA_NODES}]},
- {id:'petites-betes', titre:'Les petites bêtes du jardin', categorie:'animaux', age:2, interactif:false, gradient:['#a8e063','#56ab2f'], resume:"Une promenade dans le jardin de Varades à la rencontre des petites bêtes.", episodes:[{id:'betes-ep1', label:'S1:E1', titre:'La coccinelle perdue', type:'lineaire', duree:180, texte:"Dans le jardin de Varades, une petite coccinelle rouge cherche sa maison. Elle traverse les pâquerettes, sous les arrosoirs, et trouve enfin sa feuille préférée pour dormir. Bonne nuit la coccinelle !"}]},
- {id:'dragon-noir', titre:'Le dragon qui a peur du noir', categorie:'calme', age:2, interactif:false, gradient:['#c3aed6','#8e9aaf'], resume:"Un petit dragon qui a peur du noir, et une veilleuse magique. Histoire douce pour le coucher.", episodes:[{id:'dragon-ep1', label:'S1:E1', titre:'La veilleuse magique', type:'lineaire', duree:240, texte:"Dans sa grotte, le petit dragon tremble quand la nuit tombe. Heureusement, sa veilleuse magique dessine des étoiles au plafond. Un, deux, trois... le dragon s'endort en comptant les étoiles. Dors bien, petit dragon."}]}
+ {id:'lya-machine', titre:"Lya et la machine à merveilles", categorie:'bricolo', age:4, interactif:true, art:'🤖', gradient:['#ffb4a2','#ff9f6e'], resume:"Dans le grenier de Varades, Lya trouve une boîte à trois boutons : cabane, voiture, robot. Chaque appui fabrique une merveille.", episodes:[{id:'lya-machine-ep1', label:'S1:E1', titre:'La machine à merveilles', type:'interactif', duree:300, start:'s1', nodes:LYA_NODES}]},
+ {id:'petites-betes', titre:'Les petites bêtes du jardin', categorie:'animaux', age:2, interactif:false, art:'🐞', gradient:['#a8e063','#56ab2f'], resume:"Une promenade dans le jardin de Varades à la rencontre des petites bêtes.", episodes:[{id:'betes-ep1', label:'S1:E1', titre:'La coccinelle perdue', type:'lineaire', duree:180, texte:"Dans le jardin de Varades, une petite coccinelle rouge cherche sa maison. Elle traverse les pâquerettes, sous les arrosoirs, et trouve enfin sa feuille préférée pour dormir. Bonne nuit la coccinelle !"}]},
+ {id:'dragon-noir', titre:'Le dragon qui a peur du noir', categorie:'calme', age:2, interactif:false, art:'🐉', gradient:['#c3aed6','#8e9aaf'], resume:"Un petit dragon qui a peur du noir, et une veilleuse magique. Histoire douce pour le coucher.", episodes:[{id:'dragon-ep1', label:'S1:E1', titre:'La veilleuse magique', type:'lineaire', duree:240, texte:"Dans sa grotte, le petit dragon tremble quand la nuit tombe. Heureusement, sa veilleuse magique dessine des étoiles au plafond. Un, deux, trois... le dragon s'endort en comptant les étoiles. Dors bien, petit dragon."}]}
 ];
 
 /* ===================== ÉTAT ===================== */
@@ -530,8 +533,10 @@ function renderCats(){
   document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{ S.cat=b.dataset.cat; save(); renderCats(); renderCars(); });
 }
 function coverHTML(s, cls){
-  const bg = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+s.gradient[0]+','+s.gradient[1]+')';
-  return '<span class="cov" style="'+bg+'"></span>';
+  if(s.coverUrl) return '<span class="cov" style="background-image:url('+s.coverUrl+')"></span>';
+  const g = s.gradient || ['#4d8dff','#262640'];
+  const art = s.art || CAT_ART[s.categorie] || '⭐';
+  return '<span class="cov" style="background:linear-gradient(135deg,'+g[0]+','+g[1]+')"><span style="font-size:58px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))">'+art+'</span></span>';
 }
 function tileHTML(s){
   return '<button class="tile '+(s.interactif?'interactive':'')+'" data-testid="tile-'+s.id+'" data-serie="'+s.id+'">'
@@ -614,7 +619,7 @@ function setPlay(p){
 function togglePlay(){ setPlay(!playing); }
 function seek(v){ cur=+v; if(audio.src && total) audio.currentTime=Math.min(cur, audio.duration||cur); $('tcur').textContent=fmt(cur); $('pbar').value=cur; }
 function closePlayer(){ setPlay(false); show(S.mode==='enfant'?'s-home':'s-serie'); }
-function speakNode(txt){ if(!('speechSynthesis' in window)) return; try{ const u=new SpeechSynthesisUtterance(txt); u.lang='fr-FR'; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
+function speakNode(txt, onend){ if(!('speechSynthesis' in window)){ if(onend) setTimeout(onend, 50); return; } try{ const u=new SpeechSynthesisUtterance(txt); u.lang='fr-FR'; if(onend){ u.onend=onend; u.onerror=onend; } speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ if(onend) setTimeout(onend, 50); } }
 
 /* ===================== LECTEUR INTERACTIF ===================== */
 let interState=null;
@@ -626,36 +631,54 @@ function openInter(serie, ep){
 }
 function renderNode(){
   const n=interState.ep.nodes[interState.node]; if(!n) return;
+  n._ended=false;
   const s=interState.serie;
-  const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+s.gradient[0]+','+s.gradient[1]+')';
+  const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+(s.gradient?s.gradient[0]:'#4d8dff')+','+(s.gradient?s.gradient[1]:'#262640')+')';
   $('scene').style.cssText=cov+';min-height:140px;';
+  $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
   $('ptext').textContent=n.texte;
   if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
+  $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>';
+  playNodeAudio(n);
+}
+function onNodeEnded(n){
+  if(!interState || n._ended) return;
+  if(interState.ep.nodes[interState.node]!==n) return;
+  n._ended=true;
+  if(S.randMode && n.choix.length>1){ autoRand(n); return; } // mode simple : tirage à la fin de la voix
+  revealChoices(n);
+}
+function revealChoices(n){
   const c=$('choix'); c.innerHTML='';
   n.choix.forEach((ch,i)=>{
     const b=document.createElement('button');
-    b.className='choix'+(i>0?' alt':''); b.textContent=ch.label; b.dataset.to=ch.to;
+    b.className='choix'+(i>0?' alt':''); b.dataset.to=ch.to;
+    if(ch.ic) b.innerHTML='<span class="chic">'+(ch.ic.indexOf('<')===0?ch.ic:'<span>'+ch.ic+'</span>')+'</span><span>'+esc(ch.label)+'</span>';
+    else b.textContent=ch.label;
     b.onclick=()=>{ interState.node=ch.to; renderNode(); };
     c.appendChild(b);
   });
   if(S.randMode && n.choix.length>1){
     const b=document.createElement('button');
-    b.className='choix rand'; b.dataset.testid='btn-random'; b.textContent='Tirage au hasard (mode simple)';
+    b.className='choix rand'; b.dataset.testid='btn-random';
+    b.innerHTML='<span class="chic"><span>🎲</span></span><span>Tirage au hasard (mode simple)</span>';
     b.onclick=()=>{ const ch=n.choix[Math.floor(Math.random()*n.choix.length)]; interState.node=ch.to; renderNode(); };
     c.appendChild(b);
   }
-  playNodeAudio(n);
 }
 function playNodeAudio(n){
   const ep=interState.ep;
+  const done=()=>onNodeEnded(n);
   const voice=S.voices[ep.id];
-  if(voice){ audio.src=voice; audio.play().catch(()=>{}); return; }
-  if(n.audioUrl){ audio.src=n.audioUrl; audio.onended=()=>autoRand(n); audio.play().catch(()=>{}); return; }
-  if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ audio.src=u; audio.onended=()=>autoRand(n); audio.play().catch(()=>{}); }); return; }
-  speakNode(n.texte);
-  if(S.randMode && n.choix.length>1){ clearTimeout(window._rt); window._rt=setTimeout(()=>autoRand(n), 1500); }
+  if(voice){ audio.src=voice; audio.onended=done; audio.play().catch(()=>{}); return; }
+  if(n.audioUrl){ audio.src=n.audioUrl; audio.onended=done; audio.play().catch(()=>{}); return; }
+  if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ audio.src=u; audio.onended=done; audio.play().catch(()=>{}); }); return; }
+  // démo : synthèse vocale, fin détectée via onend, avec repli temporel
+  speakNode(n.texte, done);
+  clearTimeout(window._rt);
+  window._rt=setTimeout(done, Math.max(1200, Math.min(6000, (n.texte||'').length*30)));
 }
-function autoRand(n){ if(S.randMode && n.choix.length>1){ const ch=n.choix[Math.floor(Math.random()*n.choix.length)]; interState.node=ch.to; renderNode(); } }
+function autoRand(n){ if(interState && S.randMode && n.choix.length>1){ const ch=n.choix[Math.floor(Math.random()*n.choix.length)]; interState.node=ch.to; renderNode(); } }
 function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} clearTimeout(window._rt); show('s-serie'); }
 
 /* ===================== MINUTEUR ===================== */
