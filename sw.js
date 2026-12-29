@@ -1,5 +1,5 @@
 // Service worker : coquille de l'app, HTML en network-first (mises à jour immédiates), médias Drive en réseau d'abord.
-const CACHE = 'histoires-v3';
+const CACHE = 'histoires-v4';
 const SHELL = [
   './',
   'index.html',
@@ -23,6 +23,8 @@ self.addEventListener('fetch', (e) => {
   // Les appels Google (Drive, OAuth) passent toujours par le réseau.
   if (url.origin.includes('googleapis.com') || url.origin.includes('google.com') || url.origin.includes('gstatic.com')) return;
   if (e.request.method !== 'GET') return;
+  // version.txt sert à détecter une mise à jour : toujours réseau, jamais en cache.
+  if (url.pathname.endsWith('version.txt')) return;
   // Navigations et HTML : réseau d'abord, cache en repli (hors-ligne).
   if (e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     e.respondWith(

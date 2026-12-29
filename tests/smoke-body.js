@@ -1,0 +1,129 @@
+// Corps des tests de fumée, concaténé APRÈS le script de l'app (même portée).
+globalThis.__done = (async () => {
+  const R = [];
+  const ok = (n, c) => { R.push([n, !!c]); };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const q = s => document.querySelector(s);
+  const qa = s => document.querySelectorAll(s);
+  const tileOf = id => qa('#car-series .tile').find(t => t.dataset.serie === id);
+  const key = d => qa('.keygrid button').find(b => b.textContent === d).click();
+  const pin = code => code.split('').forEach(key);
+
+  // 0. démarrage (localStorage bloqué : simule l'aperçu canvas)
+  ok('démarrage: écran profils actif', q('#s-profils') && q('#s-profils').classList.contains('on'));
+  ok('démarrage: 4 tuiles profils (parents + Anélia + Méwen + ajouter)', qa('#pgrid .prof').length === 4);
+
+  // 1. profil Anélia -> accueil enfant
+  q('[data-testid="prof-anelia"]').click();
+  ok('accueil actif après choix du profil', q('#s-home').classList.contains('on'));
+  ok('bonjour Anélia', q('#bonjour').textContent.includes('Anélia'));
+  ok('nav cachée en mode enfant', q('#nav').style.display === 'none');
+  ok('8 catégories', qa('#cats .cat').length === 8);
+  ok('3 séries visibles à 7 ans', qa('#car-series .tile').length === 3);
+  ok('tuile Lya avec badge à choix et dès 4 ans', tileOf('lya-machine').textContent.includes('à choix') && tileOf('lya-machine').textContent.includes('4 ans'));
+
+  // 2. bouton robot : mode choix filtre les tuiles
+  q('[data-testid="btn-inter"]').click();
+  ok('bascule mode interactif (classe body)', document.body.classList.contains('inter'));
+  ok('mode choix: seule l\'histoire à choix reste visible', qa('#car-series .tile').length === 1 && !!tileOf('lya-machine') && !tileOf('petites-betes'));
+  q('[data-testid="btn-inter"]').click();
+  ok('retrait du mode interactif: 3 tuiles de retour', qa('#car-series .tile').length === 3 && !document.body.classList.contains('inter'));
+
+  // 3. filtre catégorie bricolo
+  q('[data-testid="cat-bricolo"]').click();
+  ok('filtre catégorie: 1 seule série', qa('#car-series .tile').length === 1 && !!tileOf('lya-machine'));
+  q('[data-testid="cat-tout"]').click();
+  ok('retour catégorie tout: 3 séries', qa('#car-series .tile').length === 3);
+
+  // 4a. mode écoute simple (robot éteint) : l'histoire à choix s'ouvre comme une histoire normale
+  tileOf('lya-machine').click();
+  ok('écran série ouvert', q('#s-serie').classList.contains('on'));
+  q('[data-testid="ep-lya-machine-ep1"]').click();
+  ok('mode simple: lecteur normal ouvert (pas l\'écran interactif)', q('#s-player').classList.contains('on') && !q('#s-inter').classList.contains('on'));
+  ok('mode simple: lecture auto démarrée sur le nœud s1', !!linState && linState.node === 's1' && playing === true);
+  linDone(linState.ep.nodes[linState.node]); // simule la fin de la voix
+  ok('mode simple: tirage au hasard avance le nœud', !!linState && linState.node !== 's1');
+  q('[data-testid="player-close"]').click();
+  ok('fermeture lecteur -> accueil', q('#s-home').classList.contains('on'));
+
+  // 4b. mode choix (robot allumé) : carrousel d'icônes images
+  q('[data-testid="btn-inter"]').click();
+  tileOf('lya-machine').click();
+  q('[data-testid="ep-lya-machine-ep1"]').click();
+  ok('mode choix: écran interactif ouvert', q('#s-inter').classList.contains('on'));
+  ok('texte du nœud s1', q('#ptext').textContent.includes('merveille'));
+  ok('pas de case tirage au hasard', !q('#rand'));
+  onNodeEnded(interState.ep.nodes[interState.node]); // simule la fin de la voix
+  ok('carrousel de 3 icônes', qa('#carrousel .chitem').length === 3);
+  ok('icônes = images choix/*.jpg', qa('#carrousel .chitem img').length === 3 && q('#carrousel .chitem img').getAttribute('src').indexOf('choix/') === 0);
+  qa('#carrousel .chitem')[0].click(); // icône 0 centrée dans le shim -> valide le choix
+  ok('choix cabane -> nœud a1', q('#ptext').textContent.includes('cabane'));
+  q('[data-testid="inter-back"]').click();
+  ok('retour à l\'écran série', q('#s-serie').classList.contains('on'));
+  q('[data-testid="btn-inter"]').click(); // retour mode écoute simple
+
+  // 5. lecteur linéaire (démo simulée)
+  q('[data-testid="serie-back"]').click();
+  tileOf('petites-betes').click();
+  q('[data-testid="ep-betes-ep1"]').click();
+  ok('écran lecteur ouvert', q('#s-player').classList.contains('on'));
+  ok('durée totale affichée', q('#ttot').textContent === '03:00');
+  q('[data-testid="bigbtn"]').click();
+  await sleep(2300);
+  const t1 = q('#tcur').textContent;
+  ok('progression simulée (00:01 ou 00:02)', t1 === '00:01' || t1 === '00:02');
+  q('[data-testid="bigbtn"]').click();
+  const t2 = q('#tcur').textContent;
+  await sleep(1200);
+  ok('pause fige le temps', q('#tcur').textContent === t2);
+  q('[data-testid="player-close"]').click();
+  ok('fermeture lecteur -> accueil', q('#s-home').classList.contains('on'));
+
+  // 6. cadenas + PIN (déverrouillage profil)
+  q('[data-testid="btn-lock"]').click();
+  ok('pavé PIN ouvert', q('#pinpad').classList.contains('on'));
+  pin('1234');
+  ok('PIN 1234 -> écran profils', q('#s-profils').classList.contains('on'));
+
+  // 7. espace parents : mauvais puis bon PIN
+  q('[data-testid="btn-parents"]').click();
+  pin('9999');
+  ok('mauvais PIN: message d\'erreur', q('#pinmsg').textContent === 'PIN incorrect');
+  pin('1234');
+  ok('bon PIN -> réglages', q('#s-reglages').classList.contains('on'));
+  ok('nav visible en mode parent', q('#nav').style.display === 'flex');
+  ok('lignes réglages présentes', !!q('[data-testid="set-minuteur"]') && !!q('[data-testid="set-stockage"]') && !!q('[data-testid="set-nuit"]'));
+  ok('version affichée dans les réglages', !!q('#ver-label') && q('#ver-label').textContent.includes(CONFIG.APP_VERSION));
+
+  // 8. minuteur à molette
+  q('[data-testid="set-minuteur"]').click();
+  ok('écran minuteur', q('#s-minuteur').classList.contains('on'));
+  ok('pastille Anélia = 1h 30min', q('[data-testid="tp-anelia"]').textContent.includes('1h 30min'));
+  ok('pastille Méwen = 30min', q('[data-testid="tp-mewen"]').textContent.includes('30min'));
+  q('[data-testid="wheel-anelia"]').click();
+  ok('écran roue du minuteur', q('#s-timer').classList.contains('on'));
+  qa('#wh .witem').find(w => w.dataset.i === '2').click();
+  qa('#wm .witem').find(w => w.dataset.i === '3').click();
+  q('[data-testid="timer-start"]').click();
+  ok('retour écran minuteur après démarrage', q('#s-minuteur').classList.contains('on'));
+  ok('pastille Anélia = 2h 15min', q('[data-testid="tp-anelia"]').textContent.includes('2h 15min'));
+
+  // 9. recherche (mode parent)
+  q('[data-testid="nav-search"]').click();
+  q('[data-testid="srch"]').input('dragon');
+  ok('recherche "dragon" trouve le dragon', q('#srch-results').textContent.includes('Le dragon qui a peur du noir'));
+
+  // 10. filtre par âge : Méwen (2 ans) ne voit pas l'histoire dès 4 ans
+  goHome('mewen');
+  ok('2 séries visibles à 2 ans', qa('#car-series .tile').length === 2);
+  ok('Lya (dès 4 ans) cachée à Méwen', !tileOf('lya-machine'));
+
+  // 11. minuteur depuis l'accueil enfant (PIN requis)
+  goHome('anelia');
+  q('[data-testid="btn-timer"]').click();
+  ok('minuteur depuis accueil: PIN demandé', q('#pinpad').classList.contains('on'));
+  pin('1234');
+  ok('après PIN: roue du minuteur ouverte', q('#s-timer').classList.contains('on'));
+
+  return R;
+})();
