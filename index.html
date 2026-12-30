@@ -216,7 +216,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.20</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.21</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -355,7 +355,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.20</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.21</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -457,7 +457,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.20'
+  APP_VERSION: '1.2.21'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -506,12 +506,13 @@ const LS_KEY = 'histoires.v1';
 const memStore = { v: null };
 function storeGet(){ try{ return localStorage.getItem(LS_KEY); }catch(e){ return memStore.v; } }
 function storeSet(v){ memStore.v = v; try{ localStorage.setItem(LS_KEY, v); }catch(e){} }
+function mediaMort(v){ return typeof v==='string' && (v.indexOf('blob:')===0 || v.indexOf('data:image/')===0 || v.indexOf('data:audio/')===0 || v.indexOf('data:video/')===0); } // blob: mort au rechargement ; data: média = trop gros pour localStorage, régénéré à chaque chargement Drive
 let S;
 function load(){
   try{ const s = JSON.parse(storeGet()||'null'); if(s){ s.played=s.played||[];
-    // les blob: de l'ancien chargement sont morts : on les purge pour retomber sur pastille image embarquée / cartoon de catégorie
-    (s.series||[]).forEach(x=>{ if(x && typeof x.coverUrl==='string' && x.coverUrl.indexOf('blob:')===0) x.coverUrl=null; (x.episodes||[]).forEach(e=>{ if(e && typeof e.coverUrl==='string' && e.coverUrl.indexOf('blob:')===0) e.coverUrl=null; }); });
-    Object.keys(s.voices||{}).forEach(k=>{ if(String(s.voices[k]).indexOf('blob:')===0) delete s.voices[k]; });
+    // les blob:/data: média de l'ancien chargement sont morts ou trop gros : on les purge pour retomber sur pastille image embarquée / cartoon de catégorie
+    (s.series||[]).forEach(x=>{ if(x && mediaMort(x.coverUrl)) x.coverUrl=null; (x.episodes||[]).forEach(e=>{ if(e && mediaMort(e.coverUrl)) e.coverUrl=null; }); });
+    Object.keys(s.voices||{}).forEach(k=>{ if(mediaMort(s.voices[k])) delete s.voices[k]; });
     return s; } }catch(e){}
   const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null, needReconnect:false};
   if(!s.profiles.length){
@@ -523,7 +524,7 @@ function load(){
 }
 S = load();
 function migrateAvatars(){ let maj=false; S.profiles.forEach(p=>{ if(/méwen/i.test(p.name||'') && p.av!=='img:a9'){ p.av='img:a9'; maj=true; } if(/anélia/i.test(p.name||'') && p.av!=='img:a10'){ p.av='img:a10'; maj=true; } }); if(maj){ save(); renderProfils(); } }
-function save(){ storeSet(JSON.stringify(S)); if(drive.ready){ try{ drive.syncAppData().catch(()=>{}); }catch(e){} } } // syncAppData est une méthode de drive, pas une globale
+function save(){ try{ storeSet(JSON.stringify(S,(k,v)=> (k==='coverUrl'&&mediaMort(v))?null:v)); }catch(e){ try{ storeSet(JSON.stringify(S)); }catch(e2){} } if(drive.ready){ try{ drive.syncAppData().catch(()=>{}); }catch(e){} } } // les couvertures (blob:/data: média) ne sont pas persistées dans localStorage : trop gros, elles sont régénérées à chaque chargement Drive
 function st(pid){ return S.settings[pid] || (S.settings[pid]={antizap:'off',timer:null,barre:false,nav7:false,plus7:false,nuit:false}); }
 function markPlayed(id){ if(S.played && !S.played.includes(id)){ S.played.push(id); save(); } }
 function profil(){ return S.profiles.find(p=>p.id===S.profil) || S.profiles[0]; }
@@ -1197,7 +1198,8 @@ const drive = {
   async findFolder(name, parent){ const q="name='"+name+"' and mimeType='application/vnd.google-apps.folder' and '"+parent+"' in parents and trashed=false"; const r=await this.api('files?q='+encodeURIComponent(q)+'&fields=files(id,name)'); return r.files[0]||null; },
   async listChildren(id){ const r=await this.api('files?q='+encodeURIComponent("'"+id+"' in parents and trashed=false")+'&pageSize=200&fields=files(id,name,mimeType,size,modifiedTime)'); return r.files||[]; },
   async getJson(fileId){ const r=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media',{headers:{Authorization:'Bearer '+this.token}}); return r.json(); },
-  async mediaUrl(fileId){ const r=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media',{headers:{Authorization:'Bearer '+this.token}}); const b=await r.blob(); return URL.createObjectURL(b); },
+  async mediaUrl(fileId){ const r=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media',{headers:{Authorization:'Bearer '+this.token}}); if(!r.ok) throw new Error('Drive '+r.status); const b=await r.blob(); if(typeof FileReader==='undefined') return URL.createObjectURL(b); // repli hors navigateur (tests node)
+    return await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result)); fr.onerror=()=>rej(fr.error||new Error('FileReader')); fr.readAsDataURL(b); }); }, // data: URL : ne passe JAMAIS par le service worker, même un ancien qui intercepte les blob:
   async findFlaamPacks(){ const r=await this.api('files?q='+encodeURIComponent("name contains 'Flaam' and trashed=false")+'&pageSize=20&fields=files(id,name,webViewLink)'); return r.files||[]; },
   async loadSeries(){
     const root=await this.findFolder(CONFIG.HISTOIRES_FOLDER,'root'); if(!root) return [];
@@ -1277,7 +1279,10 @@ async function handleToken(r, silent){
   reconnecting=false; // un nouvel essai silencieux est autorisé dès que le callback GIS est arrivé
   if(r.error){
     S.lastAuthError=String(r.error||'erreur')+(r.error_description?' — '+r.error_description:'');
-    if(silent){ S.needReconnect=true; save(); renderSettingsScreens(); } // reconnexion silencieuse refusée (PWA autonome) : on le signale
+    if(silent){ S.needReconnect=true; save(); renderSettingsScreens(); // reconnexion silencieuse refusée (PWA autonome) : on le signale
+      // en PWA autonome (iOS/Android), la tentative silencieuse échoue souvent sans geste utilisateur : on retente UNE fois avec consentement explicite
+      if(!autoConsentTried && isStandalone() && navigator.onLine){ autoConsentTried=true; try{ tokenClient.requestAccessToken({prompt:'consent'}); }catch(e){} }
+    }
     else toast('Connexion refusée : '+(r.error_description||r.error||''));
     save(); renderSettingsScreens();
     return false;
@@ -1301,7 +1306,8 @@ async function handleToken(r, silent){
   if(S.series.length===0) toast('Connecté à Drive mais 0 série trouvée dans le dossier « Histoires ».');
   return true;
 }
-let reconnecting=false;
+let reconnecting=false, autoConsentTried=false;
+function isStandalone(){ try{ if(navigator.standalone===true) return true; return !!(window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches)); }catch(e){ return false; } }
 async function connectGoogle(silent){
   if(DEMO){ if(!silent) toast('Mode démo : renseignez CLIENT_ID dans index.html puis hébergez en HTTPS pour connecter Google Drive.'); return; }
   if(silent && reconnecting) return; // pas deux reconnexions silencieuses en parallèle
@@ -1327,6 +1333,7 @@ async function runDiag(){
   L('drive.ready : '+drive.ready+' — needReconnect : '+!!S.needReconnect);
   L('lastAuthError : '+(S.lastAuthError||'(aucune)'));
   L('lastError : '+(S.lastError||'(aucune)'));
+  L('standalone : '+isStandalone()+' — autoConsentTried : '+autoConsentTried);
   L('séries en mémoire : '+(S.series||[]).length+(S.series&&S.series.length?' -> '+S.series.map(s=>s.titre+' ('+(s.episodes||[]).length+' ep)').join(', '):''));
   try{ const r=await fetch('version.txt',{cache:'no-store'}); L('version.txt en ligne : '+(await r.text()).trim()+' (HTTP '+r.status+')'); }catch(e){ L('version.txt : ERREUR '+(e&&e.message||e)); }
   if('serviceWorker' in navigator){ try{ const regs=await navigator.serviceWorker.getRegistrations(); L('service workers : '+regs.length+(navigator.serviceWorker.controller?' — contrôleur actif':' — AUCUN contrôleur actif')); }catch(e){ L('serviceWorker : ERREUR '+(e&&e.message||e)); } } else L('serviceWorker : absent');

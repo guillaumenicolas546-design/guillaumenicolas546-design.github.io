@@ -235,10 +235,14 @@ globalThis.__done = (async () => {
   audio.removeAttribute('src'); audio.duration=0; total=0; seek(30);
   ok('seek sans audio: curseur conservé (horloge murale)', cur===30 && q('#pbar').value==30);
   seek(0); total=0;
-  // 20. load() purge les blob: morts (covers/voices) -> repli pastille/catégorie
-  storeSet(JSON.stringify({played:[], series:[{titre:'x', coverUrl:'blob:dead', categorie:'aventure', episodes:[{coverUrl:'blob:y'}]}], voices:{a:'blob:z', b:'data:ok'}}));
+  // 20. load() purge les blob:/data: média morts (covers/voices) -> repli pastille/catégorie ; save() ne les persiste pas
+  storeSet(JSON.stringify({played:[], series:[{titre:'x', coverUrl:'blob:dead', categorie:'aventure', episodes:[{coverUrl:'data:image/jpeg;base64,ZZ'}]}], voices:{a:'blob:z', b:'data:ok'}}));
   const s2 = load();
-  ok('load: blob coverUrl/voices purgés, le reste intact', s2.series[0].coverUrl===null && s2.series[0].episodes[0].coverUrl===null && !('a' in s2.voices) && s2.voices.b==='data:ok');
+  ok('load: blob:/data:image coverUrl/voices purgés, le reste intact', s2.series[0].coverUrl===null && s2.series[0].episodes[0].coverUrl===null && !('a' in s2.voices) && s2.voices.b==='data:ok');
+  const origSeries=S.series; S.series=[{titre:'x', categorie:'aventure', coverUrl:'data:image/png;base64,AA', episodes:[]}]; save();
+  const s3 = JSON.parse(storeGet());
+  ok('save: coverUrl data: non persistée dans localStorage', s3.series[0].coverUrl===null);
+  S.series=origSeries;
   storeSet(JSON.stringify(S));
   // 21. nœud FIN arrête la lecture en mode simple (pas de boucle auto sur Rejouer)
   linState = {serie:S.series[0], ep:S.series[0].episodes[0], node:'fin2'};
