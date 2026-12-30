@@ -216,7 +216,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.17</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.18</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -353,7 +353,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.17</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.18</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -446,7 +446,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.17'
+  APP_VERSION: '1.2.18'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -765,7 +765,7 @@ function renderSearch(q){
 }
 
 /* ===================== LECTEUR LINÉAIRE ===================== */
-let audio=new Audio(), playing=false, cur=0, total=0, tick=null, curEp=null, lastOpenAt=0, simTick=null, wallStart=0;
+let audio=new Audio(), playing=false, cur=0, total=0, tick=null, curEp=null, lastOpenAt=0, simTick=null, wallStart=0, pendingSeek=null;
 function unlockAudio(){
   try{
     if(audio._unlocked) return; audio._unlocked=true;
@@ -797,7 +797,7 @@ function loadEpisodeAudio(ep, serie){
   const voice = S.voices[ep.id];
   if(voice){ audio.src=voice; total = total || 0; return; }
   if(ep.audioUrl){ audio.src=ep.audioUrl; return; }
-  if(ep.audioFileId){ drive.mediaUrl(ep.audioFileId).then(u=>{ if(curEp && curEp.ep===ep){ audio.src=u; } }); return; }
+  if(ep.audioFileId){ drive.mediaUrl(ep.audioFileId).then(u=>{ if(curEp && curEp.ep===ep){ audio.src=u; audio.onloadedmetadata=()=>{ if(pendingSeek!=null){ try{ audio.currentTime=Math.min(pendingSeek, audio.duration||pendingSeek); }catch(e){} pendingSeek=null; } if(audio.duration){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); } }; if(playing){ try{ if(cur>0) audio.currentTime=cur; }catch(e){} const p=audio.play(); if(p&&p.catch) p.catch(()=>{}); } } }); return; }
   audio.removeAttribute('src'); // mode démo : simulation + synthèse vocale
 }
 function setPlay(p){
@@ -806,7 +806,14 @@ function setPlay(p){
   $('picon').innerHTML=p?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>';
   clearInterval(tick); clearInterval(simTick); clearInterval(linTick);
   if(p){
-    if(linState){ playLinNode(); startTimerCountdown(); return; }
+    if(linState){
+      if(audio.src && audio.duration && cur>0){ // reprise d'un nœud déjà chargé : on ne le rejoue pas depuis le début
+        wallStart=Date.now()-cur*1000; startLinBar(); startTimerCountdown();
+        const p=audio.play(); if(p&&p.catch) p.catch(()=>{});
+        return;
+      }
+      playLinNode(); startTimerCountdown(); return;
+    }
     wallStart=Date.now()-cur*1000;
     if(audio.src){
       const pr=audio.play(); if(pr&&pr.catch) pr.catch(()=>{ if(playing && audio.src){ audio.removeAttribute('src'); speakNode(curEp&&curEp.ep.texte||'', ()=>{ if(playing){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } }); } });
@@ -815,7 +822,7 @@ function setPlay(p){
     }
     tick=setInterval(()=>{
       if(audio.src && audio.duration && audio.duration!==total){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); } // vraie durée du mp3
-      cur = audio.src? (audio.currentTime||0) : Math.min(total||Infinity,(Date.now()-wallStart)/1000);
+      cur = Math.min(total||Infinity,(Date.now()-wallStart)/1000); // horloge murale : la barre avance même si le mp3 peine à démarrer
       $('pbar').value=cur; $('tcur').textContent=fmt(cur);
       if(audio.ended || (total>0 && cur>=total)){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); }
     },250);
@@ -823,7 +830,7 @@ function setPlay(p){
   } else { if(audio.src) audio.pause(); try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} stopTimerCountdown(); }
 }
 function togglePlay(){ setPlay(!playing); }
-function seek(v){ v=+v; cur=v; if(audio.src){ try{ audio.currentTime=Math.min(v, audio.duration||v); }catch(e){} } wallStart=Date.now()-v*1000; $('tcur').textContent=fmt(cur); $('pbar').value=Math.round(cur); }
+function seek(v){ v=+v; cur=v; wallStart=Date.now()-v*1000; if(audio.src){ if(audio.duration){ try{ audio.currentTime=Math.min(v, audio.duration); }catch(e){} } else { pendingSeek=v; try{ audio.currentTime=v; }catch(e){} } } $('tcur').textContent=fmt(cur); $('pbar').value=Math.round(cur); }
 function closePlayer(){ linState=null; setPlay(false); show(S.mode==='enfant'?'s-home':'s-serie'); }
 
 /* Histoire à choix en mode écoute simple : déroulée dans le lecteur normal, choix tirés au hasard à la fin de chaque voix. */
@@ -979,9 +986,9 @@ function startInterBar(dur, mode){
 function interTickFn(){
   if(!interPlaying) return; // pause : le curseur reste figé
   let el;
-  if(audio.src && audio.duration){ // dès que le fichier donne sa durée réelle, on se cale dessus
-    interMode='audio'; interDur=audio.duration;
-    $('ittot').textContent=fmt(interDur); $('ibar').max=Math.max(1,Math.round(interDur));
+  if(audio.src && audio.duration){ // dès que le fichier donne sa durée réelle, on se cale dessus sans perdre la position courante
+    if(interMode!=='audio'){ interMode='audio'; try{ audio.currentTime=Math.min(interEl, audio.duration); }catch(e){} $('ittot').textContent=fmt(audio.duration); $('ibar').max=Math.max(1,Math.round(audio.duration)); }
+    interDur=audio.duration;
     el=audio.currentTime||0;
   }
   else el=(Date.now()-interStart)/1000;
@@ -991,8 +998,8 @@ function interTickFn(){
 function stopInterBar(){ clearInterval(interTick); }
 function seekInter(v){
   v=+v;
-  if(interMode==='audio' && audio.src && audio.duration){ audio.currentTime=Math.min(v, audio.duration); }
-  else interStart=Date.now()-v*1000;
+  if(audio.src && audio.duration){ interMode='audio'; try{ audio.currentTime=Math.min(v, audio.duration); }catch(e){} }
+  else { if(audio.src) pendingSeek=v; interStart=Date.now()-v*1000; }
   interEl=v; $('ibar').value=Math.round(v); $('itcur').textContent=fmt(v);
 }
 function setInterBtn(){ const b=$('ibtn'); if(!b) return; b.className=interPlaying?'pause':'play'; $('iicon').innerHTML=interPlaying?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>'; }
@@ -1019,7 +1026,7 @@ function toggleInterPlay(){
 function playAudioSrc(u, fallbackText, done, onDur, onFallback){
   interTTS=false;
   audio.src=u; audio.onended=done; audio.onerror=done;
-  if(onDur) audio.onloadedmetadata=()=>onDur(audio.duration||0);
+  audio.onloadedmetadata=()=>{ if(pendingSeek!=null){ try{ audio.currentTime=Math.min(pendingSeek, audio.duration||pendingSeek); }catch(e){} pendingSeek=null; } if(onDur) onDur(audio.duration||0); };
   let used=false;
   audio.play().catch(()=>{ if(used) return; used=true; interTTS=true; if(onFallback) onFallback(); speakNode(fallbackText||'', done); });
   setTimeout(()=>{ if(!used && audio.readyState===0 && !audio.ended){ used=true; done(); } }, 4000);
@@ -1028,9 +1035,9 @@ function playNodeAudio(n){
   const ep=interState.ep;
   const done=()=>onNodeEnded(n);
   const voice=S.voices[ep.id];
-  if(voice){ playAudioSrc(voice, n.texte||'', done, d=>startInterBar(d||ep.duree||0,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(ep.duree||0,'wall'); return; }
-  if(n.audioUrl){ playAudioSrc(n.audioUrl, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(n.duree||0,'wall'); return; }
-  if(n.audioFileId){ startInterBar(ep.duree||n.duree||0,'wall'); drive.mediaUrl(n.audioFileId).then(u=>{ playAudioSrc(u, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0,'tts'); }); return; }
+  if(voice){ playAudioSrc(voice, n.texte||'', done, d=>{ interDur=Math.max(1,d||0); }, ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(ep.duree||0,'wall'); return; }
+  if(n.audioUrl){ playAudioSrc(n.audioUrl, n.texte||'', done, d=>{ interDur=Math.max(1,d||0); }, ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(n.duree||0,'wall'); return; }
+  if(n.audioFileId){ startInterBar(ep.duree||n.duree||0,'wall'); drive.mediaUrl(n.audioFileId).then(u=>{ playAudioSrc(u, n.texte||'', done, d=>{ interDur=Math.max(1,d||0); }, ()=>startInterBar(ttsDur(n.texte),'tts')); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0,'tts'); }); return; }
   // démo : synthèse vocale ; on attend la vraie fin de la voix (onend) avant de passer à la suite
   interTTS=true;
   speakNode(n.texte, done);
@@ -1258,7 +1265,7 @@ async function handleToken(r, silent){
   reconnecting=false; // un nouvel essai silencieux est autorisé dès que le callback GIS est arrivé
   if(r.error){
     if(silent){ S.needReconnect=true; save(); renderSettingsScreens(); } // reconnexion silencieuse refusée (PWA autonome) : on le signale
-    else toast('Connexion refusée.');
+    else toast('Connexion refusée : '+(r.error_description||r.error||''));
     return false;
   }
   drive.token=r.access_token; drive.ready=true; S.needReconnect=false;
@@ -1277,6 +1284,7 @@ async function handleToken(r, silent){
   save(); renderCats(); renderCars(); renderSettingsScreens();
   if(!silent){ toast('Connecté à Google Drive : '+S.series.length+' série(s) trouvée(s).'); show('s-reglages'); }
   else if(S.series.length!==prevCount){ toast('Bibliothèque mise à jour : '+S.series.length+' série(s).'); }
+  if(S.series.length===0) toast('Connecté à Drive mais 0 série trouvée dans le dossier « Histoires ».');
   return true;
 }
 let reconnecting=false;
@@ -1290,7 +1298,7 @@ async function connectGoogle(silent){
     tokenClient.requestAccessToken({prompt: silent? '' : 'consent'});
   }catch(e){
     if(silent){ S.needReconnect=true; save(); renderSettingsScreens(); }
-    else toast('Connexion Google impossible : vérifiez CLIENT_ID et les origines autorisées.');
+    else toast('Connexion Google impossible : '+(e&&e.message?e.message:'vérifiez CLIENT_ID et les origines autorisées'));
   }finally{ if(silent) setTimeout(()=>{ reconnecting=false; }, 5000); }
 }
 async function disconnectGoogle(){ drive.ready=false; drive.token=null; S.account=null; save(); renderSettingsScreens(); toast('Déconnecté.'); }
