@@ -216,7 +216,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.11</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.12</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -353,7 +353,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.11</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.12</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -446,7 +446,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.11'
+  APP_VERSION: '1.2.12'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -656,6 +656,7 @@ function pastilleHTML(s, cls, artSize){ // pastille ronde façon avatar : image 
   if(s.pastille && s.pastille.indexOf('img:')===0 && typeof AVATARS!=='undefined' && AVATARS[s.pastille.slice(4)]) img='<img src="'+AVATARS[s.pastille.slice(4)]+'" alt="">';
   else if(s.pastille && /^(https?:|data:)/.test(s.pastille)) img='<img src="'+s.pastille+'" alt="">';
   else if(s.coverUrl) img='<img src="'+s.coverUrl+'" alt="">';
+  else if(s.categorie && typeof AVATARS!=='undefined' && AVATARS['s-cat-'+s.categorie]) img='<img src="'+AVATARS['s-cat-'+s.categorie]+'" alt="">';
   return '<span class="'+cls+' past"'+(img?'':' style="background:linear-gradient(135deg,'+g[0]+','+g[1]+')"')+'>'+(img||'<span style="font-size:'+(artSize||30)+'px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))">'+art+'</span>')+'</span>';
 }
 function serieImgSrc(s){ // image dédiée de la série : pastille img:xxx embarquée, URL, ou cover ; sinon '' (dégradé)
@@ -663,6 +664,7 @@ function serieImgSrc(s){ // image dédiée de la série : pastille img:xxx embar
   if(p && p.indexOf('img:')===0 && typeof AVATARS!=='undefined' && AVATARS[p.slice(4)]) return AVATARS[p.slice(4)];
   if(p && /^(https?:|data:)/.test(p)) return p;
   if(s.coverUrl) return s.coverUrl;
+  if(s.categorie && typeof AVATARS!=='undefined' && AVATARS['s-cat-'+s.categorie]) return AVATARS['s-cat-'+s.categorie]; // repli : cartoon de la catégorie
   return '';
 }
 function coverHTML(s, cls){ // l'image de la tuile elle-même, en plein cadre
@@ -759,7 +761,7 @@ function renderSearch(q){
 }
 
 /* ===================== LECTEUR LINÉAIRE ===================== */
-let audio=new Audio(), playing=false, cur=0, total=0, tick=null, curEp=null, lastOpenAt=0, simTick=null;
+let audio=new Audio(), playing=false, cur=0, total=0, tick=null, curEp=null, lastOpenAt=0, simTick=null, wallStart=0;
 function unlockAudio(){
   try{
     if(audio._unlocked) return; audio._unlocked=true;
@@ -801,18 +803,18 @@ function setPlay(p){
   clearInterval(tick); clearInterval(simTick); clearInterval(linTick);
   if(p){
     if(linState){ playLinNode(); startTimerCountdown(); return; }
-    if(audio.src){ audio.play().catch(()=>{}); tick=setInterval(()=>{ cur=audio.currentTime; $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(audio.ended||cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },250); }
-    else { simTick=setInterval(()=>{ cur=Math.min(total,cur+1); $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },1000); speakNode(curEp.ep.texte||''); }
+    if(audio.src){ audio.play().catch(()=>{}); wallStart=Date.now(); tick=setInterval(()=>{ if(audio.duration && !total){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); } cur=audio.currentTime||0; $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(audio.ended||(total>0&&cur>=total)){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },250); }
+    else { wallStart=Date.now(); simTick=setInterval(()=>{ cur=Math.min(total||Infinity,(Date.now()-wallStart)/1000); $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(total>0&&cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },250); speakNode(curEp.ep.texte||''); }
     startTimerCountdown();
   } else { if(audio.src) audio.pause(); try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} stopTimerCountdown(); }
 }
 function togglePlay(){ setPlay(!playing); }
-function seek(v){ cur=+v; if(audio.src && total) audio.currentTime=Math.min(cur, audio.duration||cur); $('tcur').textContent=fmt(cur); $('pbar').value=cur; }
+function seek(v){ v=+v; cur=v; if(audio.src){ try{ audio.currentTime=Math.min(v, audio.duration||v); }catch(e){} } wallStart=Date.now()-v*1000; $('tcur').textContent=fmt(cur); $('pbar').value=Math.round(cur); }
 function closePlayer(){ linState=null; setPlay(false); show(S.mode==='enfant'?'s-home':'s-serie'); }
 
 /* Histoire à choix en mode écoute simple : déroulée dans le lecteur normal, choix tirés au hasard à la fin de chaque voix. */
 let linState=null, linTick=null;
-function startLinBar(){ clearInterval(linTick); linTick=setInterval(()=>{ cur=Math.min(total,cur+1); $('pbar').value=cur; $('tcur').textContent=fmt(cur); },1000); }
+function startLinBar(){ clearInterval(linTick); wallStart=Date.now()-cur*1000; linTick=setInterval(()=>{ cur=Math.min(total||Infinity,(Date.now()-wallStart)/1000); $('pbar').value=cur; $('tcur').textContent=fmt(cur); },250); }
 function linDone(n){
   if(!linState || !playing) return;
   if(/FIN\b/.test(n.texte||'')) markPlayed(linState.ep.id);
