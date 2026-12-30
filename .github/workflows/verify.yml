@@ -25,42 +25,33 @@ jobs:
         with:
           node-version: 20
 
-      - name: Installer Playwright + Chromium
+      - name: Installer Playwright + tests node + navigateur (local puis site déployé)
         run: |
+          set +e
+          fail() { echo "::error::ECHEC etape: $1"; exit 1; }
           node --version
           npm init -y >/dev/null 2>&1
-          npm install --no-audit --no-fund playwright@1.49.1
-          npx playwright --version
-          if ! npx playwright install --with-deps chromium; then
-            echo "::error::playwright install --with-deps chromium a echoue, retry sans deps"
-            npx playwright install chromium || { tail -20 /tmp/pw.log 2>/dev/null | sed 's/^/::error::pw: /'; exit 1; }
-          fi
-
-      - name: Tests de fumée node (référence rapide)
-        run: |
-          node tests/smoke.mjs
-          SMOKE_LS=ok node tests/smoke.mjs
-          node tests/mock-drive-v3.mjs
-          node tests/mock-player.mjs
-
-      - name: Vérification navigateur sur les fichiers du commit (serveur local)
-        run: |
+          npm install --no-audit --no-fund playwright@1.49.1 || fail "npm install playwright"
+          npx playwright --version || fail "playwright introuvable"
+          npx playwright install --with-deps chromium || npx playwright install chromium || fail "playwright install chromium"
+          node tests/smoke.mjs || fail "smoke (localStorage bloque)"
+          SMOKE_LS=ok node tests/smoke.mjs || fail "smoke (localStorage ok)"
+          node tests/mock-drive-v3.mjs || fail "mock-drive-v3"
+          node tests/mock-player.mjs || fail "mock-player"
+          echo "=== navigateur, fichiers du commit (serveur local) ==="
           node tests/browser-verify.mjs 2>&1 | tee /tmp/verify-local.log
           st=${PIPESTATUS[0]}
           if [ $st -ne 0 ]; then
             grep -E '^(FAIL|ERREUR|RESULT)' /tmp/verify-local.log | head -8 | sed 's/^/::error::verify-local: /'
-            tail -25 /tmp/verify-local.log | sed 's/^/::error::log: /'
+            fail "verify-local"
           fi
-          exit $st
-
-      - name: Vérification navigateur sur le site déployé (guillaumenicolas546-design.github.io)
-        run: |
+          echo "=== navigateur, site déployé ==="
           V=$(tr -d '[:space:]' < version.txt)
           echo "Version attendue en ligne : $V"
           node tests/browser-verify.mjs --url https://guillaumenicolas546-design.github.io --expect-version "$V" --wait-deploy 480 2>&1 | tee /tmp/verify-live.log
           st=${PIPESTATUS[0]}
           if [ $st -ne 0 ]; then
             grep -E '^(FAIL|ERREUR|RESULT)' /tmp/verify-live.log | head -8 | sed 's/^/::error::verify-live: /'
-            tail -25 /tmp/verify-live.log | sed 's/^/::error::log: /'
+            fail "verify-live"
           fi
-          exit $st
+          echo "verify OK (local + site déployé)"
