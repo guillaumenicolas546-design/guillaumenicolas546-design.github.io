@@ -162,6 +162,27 @@ globalThis.__done = (async () => {
   R.push(['reprise après pause+seek : cur reste ≈10 (pas de rejeu depuis 0)', cur > 8 && cur < 14]);
   R.push(['reprise : audio.play() rappelé une fois (resume)', audio.playCalls === callsBefore + 1]);
   R.push(['reprise : position audio conservée (repart de ~10, pas de 0)', audio.currentTime >= 10 && audio.currentTime < 11]);
+
+  // mode interactif : la barre colle au son, et toucher la barre ne doit pas faire passer au nœud suivant
+  const t2s = t => String(t).split(':').reduce((x,y)=>x*60 + (+y), 0);
+  openInter(lya, lya.episodes[0]);
+  R.push(['inter: écran ouvert en attente du play', interWaitPlay===true && interPlaying===false]);
+  toggleInterPlay();
+  for (let i=0;i<100 && !audio.src; i++) await wait(50);
+  await wait(600); // métadonnées (duration=90) + ticks
+  R.push(['inter: durée réelle du mp3 affichée (ittot 01:30, max 90)', $('ittot').textContent==='01:30' && +$('ibar').max===90]);
+  R.push(['inter: itcur colle à audio.currentTime', Math.abs(t2s($('itcur').textContent)-audio.currentTime)<1]);
+  const nd=interState.node;
+  seekInter(30);
+  R.push(['inter: seek 30 -> audio.currentTime=30, itcur 00:30', Math.abs(audio.currentTime-30)<0.01 && $('itcur').textContent==='00:30']);
+  R.push(['inter: toucher la barre ne passe PAS au nœud suivant', interState.node===nd && !document.querySelector('#carrousel')]);
+  // appui sur la barre pendant que le mp3 charge (mode wall, curseur gonflé), puis arrivée du blob : pas de saut à la fin
+  audio.removeAttribute('src'); audio.duration=0; interMode='wall'; interDur=100; $('ibar').max=100; interEl=0; interPlaying=true;
+  seekInter(80);
+  R.push(['inter: appui à 80% pendant le chargement -> itcur 01:20 (wall)', $('itcur').textContent==='01:20']);
+  audio.src='blob:x'; await wait(50); interTickFn();
+  R.push(['inter: arrivée du mp3 -> lecture NON avancée (currentTime<1), pas de saut au nœud suivant', audio.currentTime<1 && interState.node===nd && !document.querySelector('#carrousel')]);
+  closeInter();
   return R;
 })();
 `;

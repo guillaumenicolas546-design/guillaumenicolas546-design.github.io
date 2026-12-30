@@ -222,7 +222,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.30</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.31</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -362,7 +362,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.30</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.31</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -464,7 +464,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.30'
+  APP_VERSION: '1.2.31'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -1039,11 +1039,12 @@ function startInterBar(dur, mode){
   $('ibar').max=Math.max(1,Math.round(interDur)); $('ibar').value=0; $('itcur').textContent='00:00';
   interTick=setInterval(interTickFn,250); interTickFn();
 }
+function setInterDur(d){ interDur=Math.max(1,d||0); $('ittot').textContent=fmt(interDur); $('ibar').max=Math.max(1,Math.round(interDur)); } // durée réelle du mp3 connue : total + échelle de la barre calés tout de suite
 function interTickFn(){
   if(!interPlaying) return; // pause : le curseur reste figé
   let el;
-  if(audio.src && audio.duration){ // dès que le fichier donne sa durée réelle, on se cale dessus sans perdre la position courante
-    if(interMode!=='audio'){ interMode='audio'; try{ audio.currentTime=Math.min(interEl, audio.duration); }catch(e){} $('ittot').textContent=fmt(audio.duration); $('ibar').max=Math.max(1,Math.round(audio.duration)); }
+  if(audio.src && isFinite(audio.duration) && audio.duration>0){ // dès que le mp3 donne sa durée réelle, la barre colle au son : on adopte sa position, on ne déplace JAMAIS la lecture (sinon saut de voix, voire fin prématurée du nœud)
+    if(interMode!=='audio'){ interMode='audio'; $('ittot').textContent=fmt(audio.duration); $('ibar').max=Math.max(1,Math.round(audio.duration)); }
     interDur=audio.duration;
     el=audio.currentTime||0;
   }
@@ -1055,7 +1056,9 @@ function interTickFn(){
 function stopInterBar(){ clearInterval(interTick); }
 function seekInter(v){
   v=Math.max(0,+v||0);
-  if(audio.src && audio.duration){ interMode='audio'; try{ audio.currentTime=Math.min(v, audio.duration); }catch(e){} }
+  const hasDur = audio.src && isFinite(audio.duration) && audio.duration>0;
+  v=Math.min(v, hasDur? audio.duration : interDur); // un appui sur la barre ne va jamais au-delà de la vraie fin : toucher la barre ne doit pas terminer le nœud
+  if(hasDur){ interMode='audio'; try{ audio.currentTime=v; }catch(e){} }
   else { if(audio.src) pendingSeek=v; interStart=Date.now()-v*1000; }
   interEl=v; if(!barDrag) $('ibar').value=Math.round(v); $('itcur').textContent=fmt(v);
 }
@@ -1092,9 +1095,9 @@ function playNodeAudio(n){
   const ep=interState.ep;
   const done=()=>onNodeEnded(n);
   const voice=S.voices[ep.id];
-  if(voice){ playAudioSrc(voice, n.texte||'', done, d=>{ interDur=Math.max(1,d||0); }, ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(n.duree||ttsDur(n.texte),'wall'); return; }
-  if(n.audioUrl){ playAudioSrc(n.audioUrl, n.texte||'', done, d=>{ interDur=Math.max(1,d||0); }, ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(n.duree||ttsDur(n.texte),'wall'); return; }
-  if(n.audioFileId){ startInterBar(n.duree||ttsDur(n.texte),'wall'); drive.mediaUrl(n.audioFileId).then(u=>{ playAudioSrc(u, n.texte||'', done, d=>{ interDur=Math.max(1,d||0); }, ()=>startInterBar(ttsDur(n.texte),'tts')); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0,'tts'); }); return; }
+  if(voice){ playAudioSrc(voice, n.texte||'', done, setInterDur, ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(n.duree||ttsDur(n.texte),'wall'); return; }
+  if(n.audioUrl){ playAudioSrc(n.audioUrl, n.texte||'', done, setInterDur, ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(n.duree||ttsDur(n.texte),'wall'); return; }
+  if(n.audioFileId){ stopInterBar(); drive.mediaUrl(n.audioFileId).then(u=>{ startInterBar(n.duree||ttsDur(n.texte),'wall'); playAudioSrc(u, n.texte||'', done, setInterDur, ()=>startInterBar(ttsDur(n.texte),'tts')); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0,'tts'); }); return; } // horloge lancée seulement quand le blob est prêt : le temps affiché colle au son dès le départ
   // démo : synthèse vocale ; on attend la vraie fin de la voix (onend) avant de passer à la suite
   interTTS=true;
   speakNode(n.texte, done);

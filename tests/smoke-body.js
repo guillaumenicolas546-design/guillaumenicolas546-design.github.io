@@ -77,8 +77,21 @@ globalThis.__done = (async () => {
   ok('bouton play démarre la lecture', interPlaying === true && q('#ibtn').className === 'pause');
   q('[data-testid="inter-play"]').click();
   ok('barre inter: pause -> classe play', q('#ibtn').className === 'play');
-  seekInter(42);
-  ok('barre inter: seek affiche 00:42', q('#itcur').textContent === '00:42');
+  { const dur0=interDur, play0=interPlaying;
+    interDur=100; q('#ibar').max=100;
+    seekInter(42);
+    ok('barre inter: seek affiche 00:42', q('#itcur').textContent === '00:42');
+    seekInter(999);
+    ok('barre inter: seek au-delà de la durée clampé à la fin (01:40, pas 16:39)', q('#itcur').textContent === '01:40');
+    // mode audio : la barre adopte la position du son et ne déplace jamais la lecture
+    const a=audio; a.src='blob:test'; a.duration=20; a.currentTime=3; interMode='wall'; interDur=100; interEl=7; interPlaying=true;
+    interTickFn();
+    ok('barre inter: durée réelle mp3 -> ittot 00:20, max 20, curseur calé sur le son (00:03), lecture NON déplacée', q('#ittot').textContent==='00:20' && +q('#ibar').max===20 && q('#itcur').textContent==='00:03' && a.currentTime===3 && interMode==='audio');
+    const nd=interState.node;
+    seekInter(15);
+    ok('barre inter: seek 15 en mode audio -> currentTime=15, itcur 00:15, nœud non terminé', a.currentTime===15 && q('#itcur').textContent==='00:15' && interState.node===nd && !q('#carrousel'));
+    a.src=''; a.duration=0; interMode='wall'; interDur=dur0; interEl=0; interPlaying=play0;
+  }
   q('[data-testid="inter-play"]').click();
   ok('barre inter: reprise -> classe pause', q('#ibtn').className === 'pause');
   q('[data-testid="inter-play"]').click(); // pause
