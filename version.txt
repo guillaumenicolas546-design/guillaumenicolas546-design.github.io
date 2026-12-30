@@ -1,1 +1,1 @@
-1.2.27
+{"path":"/home/user/work-histoires/version.txt","content":"1.2.28","file_size_bytes":6,"returned_bytes":6,"offset":0,"lines_read":1,"was_truncated":false,"total_lines":1,"next_offset":null}
