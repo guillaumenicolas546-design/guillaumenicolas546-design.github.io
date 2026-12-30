@@ -216,7 +216,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.16</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.17</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -353,7 +353,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.16</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.17</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -446,7 +446,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.16'
+  APP_VERSION: '1.2.17'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -1161,7 +1161,7 @@ function renderFlaam(){
   $('flaam-links').innerHTML = DEMO
     ? '<span class="empty">En mode démo, aucun pack STUdio. En mode Drive, le lien vers le pack apparaît ici.</span>'
     : '<span class="empty">Liste des packs disponibles dans votre Drive...</span>';
-  if(drive.ready){ drive.findFlaamPacks().then(list=>{ $('flaam-links').innerHTML = list.length? list.map(f=>'<div class="card"><b>'+esc(f.title)+'</b><a style="color:var(--blue)" href="'+f.view_url+'" target="_blank">Ouvrir dans Google Drive</a></div>').join('') : '<span class="empty">Aucun pack trouvé.</span>'; }); }
+  if(drive.ready){ drive.findFlaamPacks().then(list=>{ $('flaam-links').innerHTML = list.length? list.map(f=>'<div class="card"><b>'+esc(f.name)+'</b><a style="color:var(--blue)" href="'+f.webViewLink+'" target="_blank">Ouvrir dans Google Drive</a></div>').join('') : '<span class="empty">Aucun pack trouvé.</span>'; }); }
 }
 
 /* ===================== DRIVE (mode connecté) ===================== */
@@ -1175,11 +1175,11 @@ function demoPastilleForTitre(titre){ // image cartoon embarquée quand une hist
 const drive = {
   ready:false, token:null,
   async api(path, opts){ const r=await fetch('https://www.googleapis.com/drive/v3/'+path, {...opts, headers:{...{Authorization:'Bearer '+this.token}, ...(opts&&opts.headers||{})}}); if(!r.ok) throw new Error('Drive '+r.status); return r.json(); },
-  async findFolder(name, parent){ const q="title='"+name+"' and mimeType='application/vnd.google-apps.folder' and '"+parent+"' in parents and trashed=false"; const r=await this.api('files?q='+encodeURIComponent(q)+'&fields=files(id,title)'); return r.files[0]||null; },
-  async listChildren(id){ const r=await this.api('files?q='+encodeURIComponent("'"+id+"' in parents and trashed=false")+'&pageSize=200&fields=files(id,title,mimeType,size,modifiedTime)'); return r.files||[]; },
+  async findFolder(name, parent){ const q="name='"+name+"' and mimeType='application/vnd.google-apps.folder' and '"+parent+"' in parents and trashed=false"; const r=await this.api('files?q='+encodeURIComponent(q)+'&fields=files(id,name)'); return r.files[0]||null; },
+  async listChildren(id){ const r=await this.api('files?q='+encodeURIComponent("'"+id+"' in parents and trashed=false")+'&pageSize=200&fields=files(id,name,mimeType,size,modifiedTime)'); return r.files||[]; },
   async getJson(fileId){ const r=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media',{headers:{Authorization:'Bearer '+this.token}}); return r.json(); },
   async mediaUrl(fileId){ const r=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media',{headers:{Authorization:'Bearer '+this.token}}); const b=await r.blob(); return URL.createObjectURL(b); },
-  async findFlaamPacks(){ const r=await this.api('files?q='+encodeURIComponent("title contains 'Flaam' and trashed=false")+'&pageSize=20&fields=files(id,title,view_url)'); return r.files||[]; },
+  async findFlaamPacks(){ const r=await this.api('files?q='+encodeURIComponent("name contains 'Flaam' and trashed=false")+'&pageSize=20&fields=files(id,name,webViewLink)'); return r.files||[]; },
   async loadSeries(){
     const root=await this.findFolder(CONFIG.HISTOIRES_FOLDER,'root'); if(!root) return [];
     const series=[];
@@ -1187,23 +1187,23 @@ const drive = {
       if(sf.mimeType!=='application/vnd.google-apps.folder') continue;
       try{ // une série illisible ne doit pas empêcher de charger les autres
         const kids=await this.listChildren(sf.id);
-        const sj=kids.find(k=>k.title==='serie.json');
+        const sj=kids.find(k=>k.name==='serie.json');
         if(!sj) continue;
         const data=await this.getJson(sj.id);
         if(!data.pastille){ const dp=demoPastilleForTitre(data.titre); if(dp) data.pastille=dp; } // image embarquée si même titre qu'une démo
         data.id=sf.id; data._dir=sf.id;
-        const cover=kids.find(k=>/^cover\.(jpg|jpeg|png|webp)$/i.test(k.title));
+        const cover=kids.find(k=>/^cover\.(jpg|jpeg|png|webp)$/i.test(k.name));
         if(cover){ try{ data.coverUrl=await this.mediaUrl(cover.id); }catch(e){ /* cover optionnel */ } }
         data.episodes=[];
         for(const k of kids){
           if(k.mimeType!=='application/vnd.google-apps.folder') continue;
           try{
-            if(/^saison-\d+$/.test(k.title)){
+            if(/^saison-\d+$/.test(k.name)){
               for(const epf of (await this.listChildren(k.id))){
                 if(epf.mimeType!=='application/vnd.google-apps.folder') continue;
                 const m=await this.loadEpisode(epf); if(m) data.episodes.push(m);
               }
-            } else if(/^ep-\d+$/.test(k.title)){
+            } else if(/^ep-\d+$/.test(k.name)){
               const m=await this.loadEpisode(k); if(m) data.episodes.push(m);
             }
           }catch(e){ /* épisode illisible ignoré */ }
@@ -1215,38 +1215,38 @@ const drive = {
   },
   async loadEpisode(epDir){
     const kids=await this.listChildren(epDir.id);
-    const mj=kids.find(k=>k.title==='meta.json'); if(!mj) return null;
+    const mj=kids.find(k=>k.name==='meta.json'); if(!mj) return null;
     const meta=await this.getJson(mj.id);
     if(!meta.pastille){ const dp=demoPastilleForTitre(meta.titre); if(dp) meta.pastille=dp; }
     meta.id=epDir.id; meta._dir=epDir.id;
-    const cover=kids.find(k=>/^cover\.(jpg|jpeg|png|webp)$/i.test(k.title));
+    const cover=kids.find(k=>/^cover\.(jpg|jpeg|png|webp)$/i.test(k.name));
     if(cover){ try{ meta.coverUrl=await this.mediaUrl(cover.id); }catch(e){ /* cover optionnel */ } }
-    const audioDir=kids.find(k=>k.title==='audio'&&k.mimeType==='application/vnd.google-apps.folder');
-    const audioFiles = audioDir? await this.listChildren(audioDir.id) : kids.filter(k=>/\.mp3$/.test(k.title));
-    const audioMap={}; audioFiles.forEach(a=>{ audioMap[a.title.replace(/\.mp3$/i,'')]=a.id; });
+    const audioDir=kids.find(k=>k.name==='audio'&&k.mimeType==='application/vnd.google-apps.folder');
+    const audioFiles = audioDir? await this.listChildren(audioDir.id) : kids.filter(k=>/\.mp3$/.test(k.name));
+    const audioMap={}; audioFiles.forEach(a=>{ audioMap[a.name.replace(/\.mp3$/i,'')]=a.id; });
     if(meta.type==='interactif' && meta.nodes){ Object.values(meta.nodes).forEach(n=>{ const f=n.audio&&n.audio.replace(/^audio\//,'').replace(/\.mp3$/i,''); if(f&&audioMap[f]) n.audioFileId=audioMap[f]; }); }
-    if(meta.type==='lineaire'){ const a=kids.find(k=>/\.mp3$/.test(k.title)); if(a) meta.audioFileId=a.id; }
+    if(meta.type==='lineaire'){ const a=kids.find(k=>/\.mp3$/.test(k.name)); if(a) meta.audioFileId=a.id; }
     return meta;
   },
   async loadAppData(){
-    const q="'appdata' in parents and trashed=false"; const r=await this.api('files?q='+encodeURIComponent(q)+'&fields=files(id,title)');
+    const q="'appdata' in parents and trashed=false"; const r=await this.api('files?q='+encodeURIComponent(q)+'&fields=files(id,name)');
     let pj=null, sj=null;
-    for(const f of r.files){ if(f.title==='profiles.json') pj=f; if(f.title==='settings.json') sj=f; }
+    for(const f of r.files){ if(f.name==='profiles.json') pj=f; if(f.name==='settings.json') sj=f; }
     if(pj){ const d=await this.getJson(pj.id); if(d.profiles) S.profiles=d.profiles; if(d.pin) S.pin=d.pin; }
     if(sj){ const d=await this.getJson(sj.id); if(d.settings) S.settings=d.settings; }
   },
   async syncAppData(){
     if(!this.ready) return;
-    const q="'appdata' in parents and title='profiles.json' and trashed=false";
+    const q="'appdata' in parents and name='profiles.json' and trashed=false";
     const r=await this.api('files?q='+encodeURIComponent(q)+'&fields=files(id)');
     const body=JSON.stringify({profiles:S.profiles,pin:S.pin});
     if(r.files[0]){ await fetch('https://www.googleapis.com/upload/drive/v3/files/'+r.files[0].id+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+this.token,'Content-Type':'application/json'},body}); }
-    else { const m=new FormData(); m.append('metadata', new Blob([JSON.stringify({title:'profiles.json',parents:['appdata']})],{type:'application/json'})); m.append('file', new Blob([body],{type:'application/json'})); await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{Authorization:'Bearer '+this.token},body:m}); }
-    const q2="'appdata' in parents and title='settings.json' and trashed=false";
+    else { const m=new FormData(); m.append('metadata', new Blob([JSON.stringify({name:'profiles.json',parents:['appdata']})],{type:'application/json'})); m.append('file', new Blob([body],{type:'application/json'})); await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{Authorization:'Bearer '+this.token},body:m}); }
+    const q2="'appdata' in parents and name='settings.json' and trashed=false";
     const r2=await this.api('files?q='+encodeURIComponent(q2)+'&fields=files(id)');
     const body2=JSON.stringify({settings:S.settings});
     if(r2.files[0]){ await fetch('https://www.googleapis.com/upload/drive/v3/files/'+r2.files[0].id+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+this.token,'Content-Type':'application/json'},body:body2}); }
-    else { const m=new FormData(); m.append('metadata', new Blob([JSON.stringify({title:'settings.json',parents:['appdata']})],{type:'application/json'})); m.append('file', new Blob([body2],{type:'application/json'})); await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{Authorization:'Bearer '+this.token},body:m}); }
+    else { const m=new FormData(); m.append('metadata', new Blob([JSON.stringify({name:'settings.json',parents:['appdata']})],{type:'application/json'})); m.append('file', new Blob([body2],{type:'application/json'})); await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{Authorization:'Bearer '+this.token},body:m}); }
   }
 };
 let tokenClient=null;
