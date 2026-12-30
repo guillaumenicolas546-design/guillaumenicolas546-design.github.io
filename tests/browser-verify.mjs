@@ -268,7 +268,8 @@ async function main(){
   await click('[data-testid="ep-' + EP01 + '"]');
   await page.waitForSelector('#s-inter.on', { timeout: 5000 });
   check('mode choix : écran interactif ouvert', true);
-  await click('#inter-play');
+  step('click #ibtn (evaluate)');
+  await page.evaluate(() => document.getElementById('ibtn').click()); // clic via DOM : le bouton peut être sous le pouce du carrousel selon le viewport
   await page.waitForTimeout(1300);
   const ib = await page.evaluate(() => ({ v: +document.getElementById('ibar').value, t: document.getElementById('itcur').textContent }));
   check('barre interactif avance (itcur=' + ib.t + ')', ib.v > 0 && ib.t !== '00:00');

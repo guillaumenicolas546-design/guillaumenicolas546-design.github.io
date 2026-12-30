@@ -1,5 +1,5 @@
 // Service worker : coquille de l'app, HTML en network-first (mises à jour immédiates), médias Drive en réseau d'abord.
-const CACHE = 'histoires-v25';
+const CACHE = 'histoires-v26';
 const SHELL = [
   './',
   'index.html',
@@ -21,6 +21,8 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
+  // Les blob: (covers/audio Drive en object URL) et data: ne passent JAMAIS par le cache : toujours réseau.
+  if (url.protocol === 'blob:' || url.protocol === 'data:') return;
   // Les appels Google (Drive, OAuth) passent toujours par le réseau.
   if (url.origin.includes('googleapis.com') || url.origin.includes('google.com') || url.origin.includes('gstatic.com')) return;
   if (e.request.method !== 'GET') return;
