@@ -267,6 +267,21 @@ async function main(){
   const t2 = await page.evaluate(() => document.getElementById('tcur').textContent);
   check('barre continue après seek (tcur=' + t2 + ')', t2 > '00:10');
 
+  // drag tactile simulé : pendant le drag le tick ne doit pas écraser le pouce, et input applique le seek
+  await page.evaluate(() => { const b = document.getElementById('pbar'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+  const dragBefore = await page.evaluate(() => +document.getElementById('pbar').value);
+  await page.waitForTimeout(700); // ticks en cours, barDrag=true
+  const dragFrozen = await page.evaluate(() => +document.getElementById('pbar').value);
+  check('pendant le drag, le tick n\'écrase pas le curseur (' + dragBefore.toFixed(1) + ' -> ' + dragFrozen.toFixed(1) + ')', Math.abs(dragFrozen - dragBefore) < 0.5);
+  await page.evaluate(() => { const b = document.getElementById('pbar'); b.value = 15; b.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForTimeout(700);
+  const dragSeek = await page.evaluate(() => ({ v: +document.getElementById('pbar').value, ct: audio.currentTime, t: document.getElementById('tcur').textContent }));
+  check('input à 15 pendant le drag : curseur suit (~15) et audio.currentTime≈15 (ct=' + dragSeek.ct.toFixed(1) + ', tcur=' + dragSeek.t + ')', dragSeek.v >= 14 && dragSeek.v <= 17 && Math.abs(dragSeek.ct - 15) < 2);
+  await page.evaluate(() => { const b = document.getElementById('pbar'); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.waitForTimeout(700);
+  const afterRelease = await page.evaluate(() => +document.getElementById('pbar').value);
+  check('après le relâchement, le tick reprend depuis la position choisie (~15+, was ' + afterRelease.toFixed(1) + ')', afterRelease >= 14);
+
   await click('#bigbtn'); // pause
   const t1 = await page.evaluate(() => document.getElementById('tcur').textContent);
   await page.waitForTimeout(900);

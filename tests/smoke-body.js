@@ -245,6 +245,11 @@ globalThis.__done = (async () => {
   ok('seek: barre et temps affichés', q('#pbar').value==50 && q('#tcur').textContent==='00:50');
   audio.removeAttribute('src'); audio.duration=0; total=0; seek(30);
   ok('seek sans audio: curseur conservé (horloge murale)', cur===30 && q('#pbar').value==30);
+  // pendant un drag (barDrag=true), seek met à jour cur/audio mais n'écrase pas le .value du slider
+  barDrag=true; q('#pbar').value=5; seek(40);
+  ok('seek pendant drag: cur=40 mais pbar.value non écrasé (reste 5)', cur===40 && q('#pbar').value==5);
+  barDrag=false; seek(45);
+  ok('seek hors drag: pbar.value suit (45)', q('#pbar').value==45);
   seek(0); total=0;
   // 20. load() purge les blob:/data: média morts (covers/voices) -> repli pastille/catégorie ; save() ne les persiste pas
   storeSet(JSON.stringify({played:[], series:[{titre:'x', coverUrl:'blob:dead', categorie:'aventure', episodes:[{coverUrl:'data:image/jpeg;base64,ZZ'}]}], voices:{a:'blob:z', b:'data:ok'}}));

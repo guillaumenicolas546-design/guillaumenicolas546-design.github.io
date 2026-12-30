@@ -216,7 +216,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.22</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.23</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -285,7 +285,7 @@ body.nuit #phone{filter:brightness(.75);}
     </div>
     <div class="pctl" style="margin-top:14px;">
       <span class="t" id="tcur">00:00</span>
-      <input type="range" id="pbar" data-testid="pbar" min="0" max="100" value="0" oninput="seek(this.value)"/>
+      <input type="range" id="pbar" data-testid="pbar" min="0" max="100" value="0" oninput="seek(this.value)" onchange="barDrag=false;seek(this.value)" onpointerdown="barDrag=true" onpointerup="barDrag=false" onpointercancel="barDrag=false" onblur="barDrag=false"/>
       <span class="t" id="ttot">00:00</span>
     </div>
     <div class="covzone"><div class="big" id="pcover"></div></div>
@@ -302,7 +302,7 @@ body.nuit #phone{filter:brightness(.75);}
     </div>
     <div id="scene"></div>
     <div id="ptext" data-testid="inter-texte"></div>
-    <div class="pctl" id="inter-bar" style="display:none;margin-top:10px;"><button id="ibtn" class="play" data-testid="inter-play" onclick="toggleInterPlay()" style="width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 44px;"><svg viewBox="0 0 24 24" id="iicon" width="22" height="22" fill="#fff"><path d="M8 5l12 7-12 7z"/></svg></button><span class="t" id="itcur">00:00</span><input type="range" id="ibar" data-testid="ibar" min="0" max="100" value="0" oninput="seekInter(this.value)"/><span class="t" id="ittot">00:00</span></div>
+    <div class="pctl" id="inter-bar" style="display:none;margin-top:10px;"><button id="ibtn" class="play" data-testid="inter-play" onclick="toggleInterPlay()" style="width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 44px;"><svg viewBox="0 0 24 24" id="iicon" width="22" height="22" fill="#fff"><path d="M8 5l12 7-12 7z"/></svg></button><span class="t" id="itcur">00:00</span><input type="range" id="ibar" data-testid="ibar" min="0" max="100" value="0" oninput="seekInter(this.value)" onchange="barDrag=false;seekInter(this.value)" onpointerdown="barDrag=true" onpointerup="barDrag=false" onpointercancel="barDrag=false" onblur="barDrag=false"/><span class="t" id="ittot">00:00</span></div>
     <div id="choix"></div>
     <div style="height:12px"></div>
   </section>
@@ -355,7 +355,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.22</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.23</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -457,7 +457,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.22'
+  APP_VERSION: '1.2.23'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -777,7 +777,7 @@ function renderSearch(q){
 }
 
 /* ===================== LECTEUR LINÉAIRE ===================== */
-let audio=new Audio(), playing=false, cur=0, total=0, tick=null, curEp=null, lastOpenAt=0, simTick=null, wallStart=0, pendingSeek=null;
+let audio=new Audio(), playing=false, cur=0, total=0, tick=null, curEp=null, lastOpenAt=0, simTick=null, wallStart=0, pendingSeek=null, barDrag=false; // barDrag : pendant un drag tactile sur la barre, le tick n'écrit pas .value (sinon il écrase le pouce)
 function unlockAudio(){
   try{
     if(audio._unlocked) return; audio._unlocked=true;
@@ -835,19 +835,20 @@ function setPlay(p){
     tick=setInterval(()=>{
       if(audio.src && audio.duration && audio.duration!==total){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); } // vraie durée du mp3
       cur = Math.min(total||Infinity,(Date.now()-wallStart)/1000); // horloge murale : la barre avance même si le mp3 peine à démarrer
-      $('pbar').value=cur; $('tcur').textContent=fmt(cur);
+      if(!barDrag) $('pbar').value=cur; // pendant un drag, le navigateur gère le pouce : on n'écrase pas
+      $('tcur').textContent=fmt(cur);
       if(audio.ended || (total>0 && cur>=total)){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); }
     },250);
     startTimerCountdown();
   } else { if(audio.src) audio.pause(); try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} stopTimerCountdown(); }
 }
 function togglePlay(){ setPlay(!playing); }
-function seek(v){ v=+v; cur=v; wallStart=Date.now()-v*1000; if(audio.src){ if(audio.duration){ try{ audio.currentTime=Math.min(v, audio.duration); }catch(e){} } else { pendingSeek=v; try{ audio.currentTime=v; }catch(e){} } } $('tcur').textContent=fmt(cur); $('pbar').value=Math.round(cur); }
+function seek(v){ v=Math.max(0,+v||0); cur=v; wallStart=Date.now()-v*1000; if(audio.src){ if(audio.duration){ try{ audio.currentTime=Math.min(v, audio.duration); }catch(e){} } else { pendingSeek=v; try{ audio.currentTime=v; }catch(e){} } } $('tcur').textContent=fmt(cur); if(!barDrag) $('pbar').value=Math.round(cur); }
 function closePlayer(){ linState=null; setPlay(false); show(S.mode==='enfant'?'s-home':'s-serie'); }
 
 /* Histoire à choix en mode écoute simple : déroulée dans le lecteur normal, choix tirés au hasard à la fin de chaque voix. */
 let linState=null, linTick=null;
-function startLinBar(){ clearInterval(linTick); wallStart=Date.now()-cur*1000; linTick=setInterval(()=>{ cur=Math.min(total||Infinity,(Date.now()-wallStart)/1000); $('pbar').value=cur; $('tcur').textContent=fmt(cur); },250); }
+function startLinBar(){ clearInterval(linTick); wallStart=Date.now()-cur*1000; linTick=setInterval(()=>{ cur=Math.min(total||Infinity,(Date.now()-wallStart)/1000); if(!barDrag) $('pbar').value=cur; $('tcur').textContent=fmt(cur); },250); }
 function linDone(n){
   if(!linState || !playing) return;
   if(/FIN\b/.test(n.texte||'')){ markPlayed(linState.ep.id); setPlay(false); return; } // FIN : on s'arrête, pas de boucle auto
@@ -1005,14 +1006,15 @@ function interTickFn(){
   }
   else el=(Date.now()-interStart)/1000;
   interEl=Math.min(el, interDur);
-  $('ibar').value=Math.round(interEl); $('itcur').textContent=fmt(interEl);
+  if(!barDrag) $('ibar').value=Math.round(interEl); // pendant un drag, on n'écrase pas le pouce
+  $('itcur').textContent=fmt(interEl);
 }
 function stopInterBar(){ clearInterval(interTick); }
 function seekInter(v){
-  v=+v;
+  v=Math.max(0,+v||0);
   if(audio.src && audio.duration){ interMode='audio'; try{ audio.currentTime=Math.min(v, audio.duration); }catch(e){} }
   else { if(audio.src) pendingSeek=v; interStart=Date.now()-v*1000; }
-  interEl=v; $('ibar').value=Math.round(v); $('itcur').textContent=fmt(v);
+  interEl=v; if(!barDrag) $('ibar').value=Math.round(v); $('itcur').textContent=fmt(v);
 }
 function setInterBtn(){ const b=$('ibtn'); if(!b) return; b.className=interPlaying?'pause':'play'; $('iicon').innerHTML=interPlaying?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>'; }
 function toggleInterPlay(){
