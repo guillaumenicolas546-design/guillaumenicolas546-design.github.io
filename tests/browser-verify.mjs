@@ -199,10 +199,10 @@ async function main(){
       cat: (typeof S !== 'undefined') ? S.cat : '?',
       profil: (typeof S !== 'undefined') ? S.profil : '?'
     }));
-    console.log('DIAG dom ' + JSON.stringify(dom));
-    console.log('DIAG api-calls googleapis :');
-    apiCalls.forEach(u => console.log('DIAG   ' + u));
-    console.log('DIAG erreurs js : ' + (errors.join(' | ') || '(aucune)'));
+    console.log('RESULT-FAIL-DOM ' + JSON.stringify(dom));
+    console.log('RESULT-FAIL-API ' + apiCalls.length + ' appels: ' + apiCalls.slice(0, 20).join(' || '));
+    console.log('RESULT-FAIL-JS ' + (errors.join(' | ') || '(aucune)'));
+    String(diag).split('\n').forEach(l => console.log('DIAG ' + l));
   }
   check('connexion silencieuse + série Drive affichée (tuile lya-et-meme)', tileOk);
   if (!tileOk){ finish(); return; }
@@ -282,9 +282,10 @@ async function main(){
 }
 
 function finish(){
-  const fails = R.filter(([, c]) => !c).length;
-  console.log(fails ? '\n' + fails + ' échec(s) sur ' + R.length : '\nOK : ' + R.length + ' vérifications passées');
-  process.exit(fails ? 1 : 0);
+  const fails = R.filter(([, c]) => !c).map(([n]) => n);
+  if (fails.length) console.log('RESULT-FAIL ' + fails.join(' ;; '));
+  console.log(fails.length ? '\n' + fails.length + ' échec(s) sur ' + R.length : '\nOK : ' + R.length + ' vérifications passées');
+  process.exit(fails.length ? 1 : 0);
 }
 
 main().catch(e => { console.error('ERREUR fatale du harnais :', e && e.stack || e); process.exit(1); });
