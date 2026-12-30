@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<title>Labistoire</title>
+<title>Histoires</title>
 <meta name="theme-color" content="#262640"/>
 <link rel="manifest" href="manifest.webmanifest"/>
-<link rel="icon" type="image/svg+xml" href="icon.svg"/>
+<link rel="icon" type="image/png" href="icons/icon-192.png"/>
 <link rel="apple-touch-icon" href="icons/icon-192.png"/>
 <style>
 :root{--bg:#262640;--bg2:#1e1e33;--card:#33334f;--txt:#fff;--muted:#a9a9c4;--accent:#ffd166;--green:#3ddc5a;--red:#e63946;--blue:#4d8dff;}
@@ -14,11 +14,7 @@
 body{margin:0;background:#14142a;font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--txt);display:flex;justify-content:center;padding:16px;}
 #phone{position:relative;width:100%;max-width:430px;background:var(--bg);border-radius:28px;min-height:780px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.5);}
 .screen{display:none;flex-direction:column;flex:1;padding:18px 18px 0;overflow-y:auto;}
-.screen.on{display:flex;animation:scrIn .75s ease;}
-@keyframes scrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes popIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
-.fadein{animation:fadeUp .85s ease;}
+.screen.on{display:flex;}
 h1{font-size:26px;font-weight:800;margin:14px 0 4px;}
 h2{font-size:15px;font-weight:700;margin:18px 0 10px;color:#e8e8f5;}
 .sub{color:var(--muted);font-size:14px;margin:0 0 14px;}
@@ -70,7 +66,6 @@ body.enfant #nav{display:none !important;}
 input[type=range]{flex:1;accent-color:#cfcfe6;}
 #bigbtn{width:96px;height:96px;border-radius:50%;border:none;margin:18px auto 8px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
 #bigbtn.play{background:var(--green);}#bigbtn.pause{background:#5a5a78;}
-#ibtn.play{background:var(--green);}#ibtn.pause{background:#5a5a78;}
 #bigbtn svg{width:44px;height:44px;fill:#fff;}
 .xbtn{background:var(--red);}
 #scene{width:100%;border-radius:18px;overflow:hidden;background:#000;min-height:140px;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;}
@@ -80,14 +75,6 @@ input[type=range]{flex:1;accent-color:#cfcfe6;}
 .choix .chic svg{width:30px;height:30px;}
 .choix.alt{background:#8ecae6;}
 .choix.rand{background:#c39bd3;}
-.carrousel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:18px 20% 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
-.carrousel::-webkit-scrollbar{display:none;}
-.chitem{flex:0 0 100%;max-width:100%;scroll-snap-align:center;animation:popIn .7s ease backwards;border:none;background:var(--card);border-radius:22px;padding:12px;cursor:pointer;transition:transform .2s,box-shadow .2s;}
-.chitem img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:16px;pointer-events:none;}
-.chitem svg{width:100%;height:auto;pointer-events:none;}
-.chitem>span{pointer-events:none;}
-.chitem .chlab{display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;font-weight:800;line-height:1.25;min-height:100px;padding:4px;}
-.chitem.center{transform:scale(1.07);box-shadow:0 0 0 3px var(--accent);}
 .randline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:6px 0 2px;}
 .set{display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid #33335a;cursor:pointer;}
 .set .ic{width:42px;height:42px;border-radius:50%;flex:0 0 42px;display:flex;align-items:center;justify-content:center;}
@@ -118,30 +105,16 @@ input[type=range]{flex:1;accent-color:#cfcfe6;}
 .dlrow .tx{flex:1;}.dlrow .tx b{font-size:15px;display:block;line-height:1.25;}.dlrow .tx span{color:var(--muted);font-size:13px;}
 .trash{width:44px;height:44px;border-radius:50%;background:#ff8a00;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 44px;}
 .trash svg{width:20px;height:20px;}
-@media (orientation:landscape){
-body{padding:0;}
-#phone{max-width:none;width:100%;min-height:100dvh;height:100dvh;border-radius:0;box-shadow:none;}
-.screen{padding:12px 22px 0;}
-#scene{min-height:104px;}
-.pgrid{grid-template-columns:repeat(4,1fr);gap:14px;}
-.avgrid{grid-template-columns:repeat(6,1fr);}
-.tile{flex-basis:112px;height:112px;}
-.tile.big{flex-basis:132px;height:132px;}
-#player .covzone{min-height:110px;margin:6px 0;}
-#player .covzone .big{width:140px;height:140px;}
-#bigbtn{width:70px;height:70px;margin:10px auto 6px;}
-#bigbtn svg{width:32px;height:32px;}
-#s-timer{padding-top:10px;}
-}
 #s-timer{padding-top:46px;}
 .tmodal{background:#fff;color:#1e1e33;border-radius:24px;padding:16px 16px 22px;display:flex;flex-direction:column;align-items:center;}
 .thead{width:100%;display:flex;align-items:center;justify-content:space-between;}
 .thead b{font-size:17px;}
 .wheels{position:relative;display:flex;align-items:center;gap:6px;height:176px;margin-top:16px;}
-.wheel{position:relative;z-index:1;height:176px;width:76px;overflow-y:auto;scrollbar-width:none;text-align:center;scroll-snap-type:y mandatory;padding:66px 0;background:#fff;border-radius:12px;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);}
+.selpill{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:44px;background:#efeff4;border-radius:12px;}
+.wheel{position:relative;z-index:1;height:176px;width:76px;overflow-y:auto;scrollbar-width:none;text-align:center;}
 .wheel::-webkit-scrollbar{display:none;}
-.witem{height:44px;line-height:44px;font-size:20px;color:#b6b6c2;font-weight:600;cursor:pointer;scroll-snap-align:center;user-select:none;}
-.witem.onsel{color:#111;font-weight:800;}
+.witem{height:44px;line-height:44px;font-size:20px;color:#b6b6c2;font-weight:600;cursor:pointer;}
+.witem.sel{color:#111;font-weight:800;}
 .wlab{position:relative;z-index:1;color:#9a9aa8;font-size:15px;font-weight:700;}
 .startbtn{width:100%;margin-top:20px;padding:15px;border:none;border-radius:16px;background:var(--accent);color:#1e1e33;font-size:16px;font-weight:800;cursor:pointer;}
 .cancelbtn{display:none;background:none;border:none;color:#d33;margin-top:14px;font-weight:700;font-size:14px;cursor:pointer;}
@@ -160,41 +133,6 @@ body{padding:0;}
 .pinclose{margin-top:12px;background:none;border:none;color:var(--muted);font-weight:700;cursor:pointer;font-size:13px;}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;background:#e8e8f5;color:#1e1e33;padding:10px 18px;border-radius:14px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:86%;text-align:center;}
 #toast.on{opacity:1;}
-#splash{position:absolute;inset:0;z-index:100;background:radial-gradient(circle at 50% 35%,#3a3a6e,#14142a 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;}
-#splash.off{display:none;}
-.spl-logo{animation:splbounce 1s ease-in-out infinite;}
-.spl-logo svg{width:110px;height:110px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45));}
-.spl-title{font-size:30px;font-weight:900;color:#fff;letter-spacing:1px;}
-.spl-stars{position:absolute;inset:0;pointer-events:none;}
-.spl-stars span{position:absolute;color:#ffd166;font-size:20px;animation:spltw 1.6s ease-in-out infinite;}
-.spl-stars span:nth-child(1){left:12%;top:16%;}
-.spl-stars span:nth-child(2){left:82%;top:22%;animation-delay:.3s;}
-.spl-stars span:nth-child(3){left:20%;top:74%;animation-delay:.6s;}
-.spl-stars span:nth-child(4){left:78%;top:70%;animation-delay:.9s;}
-.spl-stars span:nth-child(5){left:48%;top:10%;animation-delay:1.2s;}
-.spl-stars span:nth-child(6){left:60%;top:86%;animation-delay:1.5s;}
-@keyframes splbounce{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-14px) scale(1.05);}}
-@keyframes spltw{0%,100%{opacity:.25;transform:scale(.8);}50%{opacity:1;transform:scale(1.25);}}
-.avimg{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
-.avgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:4px 2px 12px;}
-.avpick{width:100%;aspect-ratio:1/1;border-radius:50%;overflow:hidden;border:3px solid transparent;padding:0;cursor:pointer;background:var(--card);}
-.avpick img{width:100%;height:100%;object-fit:cover;display:block;}
-.avimg{width:100%;height:100%;object-fit:cover;object-position:center;display:block;}
-.avpick.avsvg{display:flex;align-items:center;justify-content:center;}
-.avpick.avsvg svg{width:72%;height:72%;}
-.avpick.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);}
-.fld{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;}
-.fld span{font-size:13px;font-weight:800;color:var(--muted);}
-.fld input{background:var(--card);border:2px solid #3a3a5c;border-radius:12px;padding:12px 14px;color:#fff;font-size:16px;font-family:inherit;}
-.savebtn{width:100%;background:var(--green);color:#10231a;border:none;border-radius:16px;padding:14px;font-size:16px;font-weight:900;cursor:pointer;margin-top:6px;}
-.past{border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center;flex:0 0 auto;}
-.past img{width:100%;height:100%;object-fit:cover;display:block;}
-.eppast{width:46px;height:46px;}
-.epcar{padding:26px 20% 30px;}
-.epitem{flex:0 0 auto;width:104px;height:104px;border-radius:50%;overflow:hidden;scroll-snap-align:center;border:4px solid transparent;padding:0;cursor:pointer;background:var(--card);animation:popIn .7s ease backwards;transition:transform .2s,border-color .2s,box-shadow .2s;}
-.epitem img{width:100%;height:100%;object-fit:cover;pointer-events:none;display:block;}
-.epitem .epart{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:44px;}
-.epitem.center{transform:scale(1.12);border-color:var(--accent);box-shadow:0 6px 16px rgba(0,0,0,.4);}
 .eprow{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #33335a;}
 .eprow .tx{flex:1;}.eprow .tx b{display:block;font-size:15px;}.eprow .tx span{color:var(--muted);font-size:12px;}
 .epbtn{width:44px;height:44px;border-radius:50%;background:var(--green);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 44px;}
@@ -209,33 +147,18 @@ body.nuit #phone{filter:brightness(.75);}
 <body>
 <div id="phone">
 
-  <div id="splash"><div class="spl-stars"><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span><span>✦</span></div><div class="spl-logo"><svg viewBox="0 0 100 100"><path d="M50 30 C40 22 26 20 14 24 V70 C26 66 40 68 50 76 C60 68 74 66 86 70 V24 C74 20 60 22 50 30 Z" fill="#fff7e0"/><path d="M50 30 V76" stroke="#e0d6bd" stroke-width="2"/><path d="M22 34 C32 31 42 33 50 39 M22 44 C32 41 42 43 50 49 M22 54 C32 51 42 53 50 59 M78 34 C68 31 58 33 50 39 M78 44 C68 41 58 43 50 49 M78 54 C68 51 58 53 50 59" stroke="#c9bd9e" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M28 52 a22 22 0 0 1 44 0" fill="none" stroke="#4d8dff" stroke-width="6" stroke-linecap="round"/><rect x="21" y="50" width="13" height="21" rx="6" fill="#4d8dff"/><rect x="66" y="50" width="13" height="21" rx="6" fill="#4d8dff"/><circle cx="84" cy="14" r="3.4" fill="#ffd166"/><circle cx="13" cy="10" r="2.6" fill="#ffd166"/></svg></div><div class="spl-title">Labistoire</div></div>
-
   <section class="screen on" id="s-profils">
     <h1 style="text-align:center;margin-top:40px;">Bonjour !</h1>
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.13</div>
-  </section>
-
-  <section class="screen" id="s-prof">
-    <div class="topbar"><button class="ico" data-testid="prof-cancel" onclick="closeProfilForm()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="margin:0;font-size:22px;" id="prof-title">Nouveau profil</h1><span style="width:40px"></span></div>
-    <div class="infocard">Renseignez le prénom, le nom et la date de naissance de l'enfant, puis choisissez une image.</div>
-    <label class="fld"><span>Prénom</span><input id="pf-prenom" data-testid="pf-prenom" type="text" maxlength="24" placeholder="Prénom"></label>
-    <label class="fld"><span>Nom</span><input id="pf-nom" data-testid="pf-nom" type="text" maxlength="24" placeholder="Nom"></label>
-    <label class="fld"><span>Date de naissance</span><input id="pf-dob" data-testid="pf-dob" type="date"></label>
-    <h2>Image du profil</h2>
-    <div class="avgrid" id="avgrid"></div>
-    <button class="savebtn" data-testid="pf-save" onclick="saveProfil()">Enregistrer</button>
-    <div style="height:16px"></div>
   </section>
 
   <section class="screen" id="s-home">
     <div class="topbar">
       <h1 id="bonjour">Bonjour</h1>
       <div class="icons">
-        <button class="ico" id="btn-timer" data-testid="btn-timer" title="Minuteur (PIN parent)" onclick="openPin('timer')"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 8v4l3 2"/><path d="M9 2h6"/></svg></button>
+        <button class="ico" data-testid="btn-timer" title="Minuteur (PIN parent)" onclick="openPin('timer')"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 8v4l3 2"/><path d="M9 2h6"/></svg></button>
         <button class="ico" id="btn-inter" data-testid="btn-inter" title="Nos histoires à choix (mode interactif)" onclick="toggleInter()"><svg viewBox="0 0 24 24" fill="#fff"><rect x="5" y="7" width="14" height="12" rx="3"/><circle cx="9.5" cy="13" r="1.6" fill="#262640"/><circle cx="14.5" cy="13" r="1.6" fill="#262640"/><path d="M12 3v4" stroke="#fff" stroke-width="2"/><circle cx="12" cy="3" r="1.6"/></svg></button>
         <button class="ico yellow" data-testid="btn-lock" title="Changer de profil / Espace parents (PIN)" onclick="openPin('profils')"><svg viewBox="0 0 24 24" fill="#262640"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#262640" stroke-width="2.4"/></svg></button>
       </div>
@@ -269,7 +192,7 @@ body.nuit #phone{filter:brightness(.75);}
   <section class="screen" id="s-conseils">
     <h1>Conseils</h1>
     <div class="card"><b>Le rituel du coucher</b>Une histoire douce, le minuteur réglé, la lumière tamisée. L'histoire s'arrête toute seule.</div>
-    <div class="card"><b>Le bouton robot</b>Robot éteint : chaque histoire défile toute seule, comme une simple histoire, et si elle est à choix, la suite est tirée au hasard à la fin de la voix. Robot allumé : seules les histoires à choix sont proposées, et votre enfant choisit la suite avec les images.</div>
+    <div class="card"><b>Le mode interactif</b>Votre enfant choisit la suite de l'histoire. En mode simple, le choix est tiré au hasard à la fin de la voix.</div>
     <div class="card"><b>Âge et contenus</b>Chaque histoire indique un âge. Les histoires +7 ans se règlent dans l'espace parents, par profil.</div>
     <div class="card"><b>La Flaam</b>Pour transférer une histoire sur une Lunii Flaam, ouvrez le pack STUdio depuis un ordinateur.</div>
   </section>
@@ -297,12 +220,13 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="topbar">
       <span style="font-weight:800;font-size:14px;">Histoire à choix (mode interactif)</span>
       <div class="icons">
-        <button class="ico xbtn" data-testid="inter-back" title="Quitter" onclick="closeInter()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="ico" data-testid="inter-back" onclick="closeInter()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button>
       </div>
     </div>
     <div id="scene"></div>
     <div id="ptext" data-testid="inter-texte"></div>
-    <div class="pctl" id="inter-bar" style="display:none;margin-top:10px;"><button id="ibtn" class="play" data-testid="inter-play" onclick="toggleInterPlay()" style="width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:0 0 44px;"><svg viewBox="0 0 24 24" id="iicon" width="22" height="22" fill="#fff"><path d="M8 5l12 7-12 7z"/></svg></button><span class="t" id="itcur">00:00</span><input type="range" id="ibar" data-testid="ibar" min="0" max="100" value="0" oninput="seekInter(this.value)"/><span class="t" id="ittot">00:00</span></div>
+    <div class="pctl" id="inter-bar" style="display:none"><span class="t" id="itcur">00:00</span><input type="range" id="ibar" min="0" max="100" value="0" disabled/><span class="t" id="ittot">00:00</span></div>
+    <label class="randline"><input type="checkbox" id="rand" data-testid="rand" checked onchange="S.randMode=this.checked;save(); if(interState) renderNode();"/> En mode simple, pas de choix : une barre de lecture et la suite est tirée au hasard à la fin de la voix</label>
     <div id="choix"></div>
     <div style="height:12px"></div>
   </section>
@@ -313,6 +237,7 @@ body.nuit #phone{filter:brightness(.75);}
         <button class="ico xbtn" style="width:36px;height:36px;flex:0 0 36px;" onclick="closeTimer()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="wheels">
+        <div class="selpill"></div>
         <div class="wheel" id="wh" data-testid="wheel-h"></div>
         <span class="wlab">h</span>
         <div class="wheel" id="wm" data-testid="wheel-m"></div>
@@ -330,9 +255,10 @@ body.nuit #phone{filter:brightness(.75);}
         <button class="ico" title="Transférer sur la Flaam" onclick="show('s-flaam')"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="17" r="2"/></svg></button>
       </div>
     </div>
-    <h2 style="margin-top:10px;">Profils</h2>
-    <div id="profils-rows"></div>
-    <h2>Configuration</h2>
+    <h2 style="margin-top:10px;">Configuration</h2>
+    <div class="set"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18-3-4-3-14.5 0-18z"/></svg></span>
+      <span class="tx"><b>Langue principale zone parent</b></span>
+      <span class="seg" id="seg-lang"><button class="on">FR</button><button>EN</button></span></div>
     <div class="set" data-testid="set-antizap" onclick="show('s-antizap')"><span class="ic" style="background:#3ddc5a;"><svg viewBox="0 0 24 24" fill="#fff"><rect x="6" y="3" width="12" height="18" rx="3"/><rect x="9" y="6" width="6" height="1.6" fill="#3ddc5a"/><rect x="9" y="10" width="6" height="1.6" fill="#3ddc5a"/><rect x="9" y="14" width="4" height="1.6" fill="#3ddc5a"/></svg></span>
       <span class="tx"><b>Anti-zapping</b><span>Limitez la navigation pour votre enfant</span></span><span class="chev">›</span></div>
     <div class="set" data-testid="set-minuteur" onclick="show('s-minuteur')"><span class="ic" style="background:#ff8a00;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 8v4l3 2"/><path d="M9 2h6"/></svg></span>
@@ -353,7 +279,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.13</div>
+    <div class="ver">Histoires — version 1.0.0</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -414,7 +340,7 @@ body.nuit #phone{filter:brightness(.75);}
   </section>
 
   <nav id="nav">
-    <button class="on" id="n-acc" data-testid="nav-acc" onclick="show('s-profils')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Accueil</button>
+    <button class="on" id="n-acc" data-testid="nav-acc" onclick="show('s-home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Accueil</button>
     <button id="n-search" data-testid="nav-search" onclick="show('s-search')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Rechercher</button>
     <button id="n-conseils" onclick="show('s-conseils')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 4 10.5c-.8.7-1 1.5-1 2.5h-6c0-1-.2-1.8-1-2.5A6 6 0 0 1 12 3z"/></svg>Conseils</button>
     <button id="n-reg" data-testid="nav-reg" onclick="show('s-reglages')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2.4-1.4L13.5 2h-3l-.5 2.6a7 7 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .5.05.9.14 1.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2.4 1.4l.5 2.6h3l.5-2.6a7 7 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6c.09-.5.14-.9.14-1.4z"/></svg>Réglages</button>
@@ -436,8 +362,6 @@ body.nuit #phone{filter:brightness(.75);}
   <div id="toast"></div>
 </div>
 
-<script src="choix.js"></script>
-<script src="avatars.js"></script>
 <script>
 'use strict';
 /* ===================== CONFIG ===================== */
@@ -446,7 +370,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.13'
+  APP_VERSION: '1.0.0'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -466,28 +390,28 @@ const CAT_ART = {aventure:'🧭',conte:'📖',calme:'🌙',drôle:'😄',bricolo
 
 /* ===================== DONNÉES DÉMO ===================== */
 const LYA_NODES = {
- s1:{texte:"À Varades, dans le grenier de la maison, Lya grimpe sur une vieille malle avec son grand frère Méwen. Derrière des toiles d'araignée, une énorme boîte en carton brille au soleil. Sur le couvercle, trois gros boutons colorés : CABANE, VOITURE, ROBOT. Soudain, la boîte ronronne : « Appuie sur un bouton, et je fabriquerai ta merveille ! » Que choisit Lya ?", audio:null, choix:[{label:'Une cabane',to:'a1',ic:'choix/cabane.jpg'},{label:'Une voiture',to:'b1',ic:'choix/voiture.jpg'},{label:'Un robot',to:'c1',ic:'choix/robot.jpg'}]},
- a1:{texte:"Lya appuie sur CABANE. La machine avale la boîte d'un coup, fait trois tours sur elle-même... et crache une magnifique cabane en carton, avec un toit pointu et une petite porte qui couine. « Encore un appui ! » dit la machine.", audio:null, choix:[{label:'Une fenêtre ronde',to:'a2',ic:'choix/fenetre-ronde.jpg'},{label:'Un toboggan',to:'a3',ic:'choix/toboggan.jpg'}]},
- a2:{texte:"Avec ses ciseaux, Lya découpe une jolie fenêtre ronde. À l'intérieur de la cabane, elle installe sa dînette en carton, deux assiettes dessinées, et prépare le goûter pour Méwen.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'choix/continuer.jpg'}]},
- a3:{texte:"Un toboggan rouge dévale du toit de la cabane. Lya glisse en riant, Méwen glisse derrière elle. En bas, ils atterrissent dans un tas de feuilles mortes. Le meilleur toboggan du monde.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'choix/continuer.jpg'}]},
- b1:{texte:"Lya appuie sur VOITURE. La machine s'emballe, klaxonne, et fabrique une voiture rouge à pédales, avec des phares qui clignotent. Deux boutons s'allument : DÉCAPOTABLE ou CAMION DE POMPIERS.", audio:null, choix:[{label:'Une décapotable',to:'b2',ic:'choix/decapotable.jpg'},{label:'Un camion de pompiers',to:'b3',ic:'choix/camion-pompiers.jpg'}]},
- b2:{texte:"Lya tire le toit : la voiture devient décapotable, le vent dans les cheveux. « Où allons-nous ? » demande Méwen.", audio:null, choix:[{label:"Partir à l'aventure",to:'b4',ic:'choix/aventure.jpg'},{label:'Aller manger des glaces',to:'b5',ic:'choix/glaces.jpg'}]},
- b3:{texte:"La machine peint la voiture en rouge et ajoute une sirène qui fait wii-ii. Lya enfile son casque de pompier en carton.", audio:null, choix:[{label:'Sauver le chat du voisin',to:'b6',ic:'choix/sauver-chat.jpg'},{label:'Arroser le jardin de mamie',to:'b5',ic:'choix/arroser-jardin.jpg'}]},
- b4:{texte:"La décapotable file sur les petits chemins. Lya et Méwen découvrent une cabane au fond des bois, avec des lucioles qui dansent. Ils décident d'y dormir sous les étoiles.", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'choix/continuer.jpg'}]},
- b5:{texte:"Direction le glacier du village. Deux boules : fraise et chocolat. La machine à merveilles a même prévu les cornets en gaufre.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'choix/continuer.jpg'}]},
- b6:{texte:"La sirène fait wii-ii ! Le chat du voisin est coincé dans le grand arbre du jardin. Lya grimpe à l'échelle en carton, attrape le chat tout tremblant, et le voisin applaudit très fort. Quelle héroïne !", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'choix/continuer.jpg'}]},
- c1:{texte:"Lya appuie sur ROBOT. La machine se tortille et fabrique un robot avec des boîtes de conserve, des rouleaux de papier toilette et des bras en cintres. Il a des yeux-boutons et un grand sourire en carton.", audio:null, choix:[{label:'Lui apprendre à danser',to:'c2',ic:'choix/danser.jpg'},{label:'Lui demander de ranger le grenier',to:'c3',ic:'choix/ranger.jpg'}]},
- c2:{texte:"Le robot met de la musique. Il danse le disco, les bras en l'air ! Lya et Méwen tournent en rond avec lui dans le grenier.", audio:null, choix:[{label:'Une valse lente',to:'c4',ic:'choix/valse.jpg'},{label:'Le moonwalk',to:'c5',ic:'choix/moonwalk.jpg'}]},
- c3:{texte:"« Range le grenier ! » ordonne Lya. Le robot avale les affaires une par une... et les recrache tout en désordre. Fou rire général dans le grenier.", audio:null, choix:[{label:'Recommencer le rangement',to:'c4',ic:'choix/ranger.jpg'},{label:'Lui pardonner',to:'c5',ic:'choix/pardonner.jpg'}]},
- c4:{texte:"Le robot propose un câlin. Ses bras en cintres sont tout doux. Lya s'endort contre lui, bercée par son ronronnement de machine.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'choix/continuer.jpg'}]},
- c5:{texte:"Le robot fait le moonwalk jusqu'au fond du grenier, et range enfin chaque chose à sa place. Même la vieille malle brille. Lya et Méwen applaudissent très fort.", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'choix/continuer.jpg'}]},
- fin1:{texte:"Ce soir-là, Lya s'endort dans son lit, la tête pleine de merveilles. La machine à merveilles ronronne dans le grenier, comme un gros chat heureux. Demain, sur quel bouton appuiera Lya ? FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'choix/rejouer.jpg'}]},
- fin2:{texte:"Le soleil se couche sur Varades. Lya et Méwen rentrent à la maison pour le dîner, le cœur gros de bonheur. Dans le grenier, la machine ronronne : « À demain, les bricoleurs ! » FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'choix/rejouer.jpg'}]}
+ s1:{texte:"À Varades, dans le grenier de la maison, Lya grimpe sur une vieille malle avec son grand frère Méwen. Derrière des toiles d'araignée, une énorme boîte en carton brille au soleil. Sur le couvercle, trois gros boutons colorés : CABANE, VOITURE, ROBOT. Soudain, la boîte ronronne : « Appuie sur un bouton, et je fabriquerai ta merveille ! » Que choisit Lya ?", audio:null, choix:[{label:'Une cabane',to:'a1',ic:'🏠'},{label:'Une voiture',to:'b1',ic:'🚗'},{label:'Un robot',to:'c1',ic:'🤖'}]},
+ a1:{texte:"Lya appuie sur CABANE. La machine avale la boîte d'un coup, fait trois tours sur elle-même... et crache une magnifique cabane en carton, avec un toit pointu et une petite porte qui couine. « Encore un appui ! » dit la machine.", audio:null, choix:[{label:'Une fenêtre ronde',to:'a2',ic:'🪟'},{label:'Un toboggan',to:'a3',ic:'🛝'}]},
+ a2:{texte:"Avec ses ciseaux, Lya découpe une jolie fenêtre ronde. À l'intérieur de la cabane, elle installe sa dînette en carton, deux assiettes dessinées, et prépare le goûter pour Méwen.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
+ a3:{texte:"Un toboggan rouge dévale du toit de la cabane. Lya glisse en riant, Méwen glisse derrière elle. En bas, ils atterrissent dans un tas de feuilles mortes. Le meilleur toboggan du monde.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
+ b1:{texte:"Lya appuie sur VOITURE. La machine s'emballe, klaxonne, et fabrique une voiture rouge à pédales, avec des phares qui clignotent. Deux boutons s'allument : DÉCAPOTABLE ou CAMION DE POMPIERS.", audio:null, choix:[{label:'Une décapotable',to:'b2',ic:'🏎️'},{label:'Un camion de pompiers',to:'b3',ic:'🚒'}]},
+ b2:{texte:"Lya tire le toit : la voiture devient décapotable, le vent dans les cheveux. « Où allons-nous ? » demande Méwen.", audio:null, choix:[{label:"Partir à l'aventure",to:'b4',ic:'🧭'},{label:'Aller manger des glaces',to:'b5',ic:'🍦'}]},
+ b3:{texte:"La machine peint la voiture en rouge et ajoute une sirène qui fait wii-ii. Lya enfile son casque de pompier en carton.", audio:null, choix:[{label:'Sauver le chat du voisin',to:'b6',ic:'🐱'},{label:'Arroser le jardin de mamie',to:'b5',ic:'💧'}]},
+ b4:{texte:"La décapotable file sur les petits chemins. Lya et Méwen découvrent une cabane au fond des bois, avec des lucioles qui dansent. Ils décident d'y dormir sous les étoiles.", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'▶️'}]},
+ b5:{texte:"Direction le glacier du village. Deux boules : fraise et chocolat. La machine à merveilles a même prévu les cornets en gaufre.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
+ b6:{texte:"La sirène fait wii-ii ! Le chat du voisin est coincé dans le grand arbre du jardin. Lya grimpe à l'échelle en carton, attrape le chat tout tremblant, et le voisin applaudit très fort. Quelle héroïne !", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'▶️'}]},
+ c1:{texte:"Lya appuie sur ROBOT. La machine se tortille et fabrique un robot avec des boîtes de conserve, des rouleaux de papier toilette et des bras en cintres. Il a des yeux-boutons et un grand sourire en carton.", audio:null, choix:[{label:'Lui apprendre à danser',to:'c2',ic:'💃'},{label:'Lui demander de ranger le grenier',to:'c3',ic:'🧹'}]},
+ c2:{texte:"Le robot met de la musique. Il danse le disco, les bras en l'air ! Lya et Méwen tournent en rond avec lui dans le grenier.", audio:null, choix:[{label:'Une valse lente',to:'c4',ic:'🎻'},{label:'Le moonwalk',to:'c5',ic:'🕺'}]},
+ c3:{texte:"« Range le grenier ! » ordonne Lya. Le robot avale les affaires une par une... et les recrache tout en désordre. Fou rire général dans le grenier.", audio:null, choix:[{label:'Recommencer le rangement',to:'c4',ic:'🧹'},{label:'Lui pardonner',to:'c5',ic:'🤖'}]},
+ c4:{texte:"Le robot propose un câlin. Ses bras en cintres sont tout doux. Lya s'endort contre lui, bercée par son ronronnement de machine.", audio:null, choix:[{label:'Continuer',to:'fin1',ic:'▶️'}]},
+ c5:{texte:"Le robot fait le moonwalk jusqu'au fond du grenier, et range enfin chaque chose à sa place. Même la vieille malle brille. Lya et Méwen applaudissent très fort.", audio:null, choix:[{label:'Continuer',to:'fin2',ic:'▶️'}]},
+ fin1:{texte:"Ce soir-là, Lya s'endort dans son lit, la tête pleine de merveilles. La machine à merveilles ronronne dans le grenier, comme un gros chat heureux. Demain, sur quel bouton appuiera Lya ? FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'🔁'}]},
+ fin2:{texte:"Le soleil se couche sur Varades. Lya et Méwen rentrent à la maison pour le dîner, le cœur gros de bonheur. Dans le grenier, la machine ronronne : « À demain, les bricoleurs ! » FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'🔁'}]}
 };
 const DEMO_SERIES = [
- {id:'lya-machine', titre:"Lya et la machine à merveilles", categorie:'bricolo', age:4, interactif:true, art:'🤖', gradient:['#ffb4a2','#ff9f6e'], pastille:'img:s-lya-machine', resume:"Dans le grenier de Varades, Lya trouve une boîte à trois boutons : cabane, voiture, robot. Chaque appui fabrique une merveille.", episodes:[{id:'lya-machine-ep1', label:'S1:E1', titre:'La machine à merveilles', type:'interactif', duree:300, start:'s1', nodes:LYA_NODES}]},
- {id:'petites-betes', titre:'Les petites bêtes du jardin', categorie:'animaux', age:2, interactif:false, art:'🐞', gradient:['#a8e063','#56ab2f'], pastille:'img:s-petites-betes', resume:"Une promenade dans le jardin de Varades à la rencontre des petites bêtes.", episodes:[{id:'betes-ep1', label:'S1:E1', titre:'La coccinelle perdue', type:'lineaire', duree:180, texte:"Dans le jardin de Varades, une petite coccinelle rouge cherche sa maison. Elle traverse les pâquerettes, sous les arrosoirs, et trouve enfin sa feuille préférée pour dormir. Bonne nuit la coccinelle !"}]},
- {id:'dragon-noir', titre:'Le dragon qui a peur du noir', categorie:'calme', age:2, interactif:false, art:'🐉', gradient:['#c3aed6','#8e9aaf'], pastille:'img:s-dragon-noir', resume:"Un petit dragon qui a peur du noir, et une veilleuse magique. Histoire douce pour le coucher.", episodes:[{id:'dragon-ep1', label:'S1:E1', titre:'La veilleuse magique', type:'lineaire', duree:240, texte:"Dans sa grotte, le petit dragon tremble quand la nuit tombe. Heureusement, sa veilleuse magique dessine des étoiles au plafond. Un, deux, trois... le dragon s'endort en comptant les étoiles. Dors bien, petit dragon."}]}
+ {id:'lya-machine', titre:"Lya et la machine à merveilles", categorie:'bricolo', age:4, interactif:true, art:'🤖', gradient:['#ffb4a2','#ff9f6e'], resume:"Dans le grenier de Varades, Lya trouve une boîte à trois boutons : cabane, voiture, robot. Chaque appui fabrique une merveille.", episodes:[{id:'lya-machine-ep1', label:'S1:E1', titre:'La machine à merveilles', type:'interactif', duree:300, start:'s1', nodes:LYA_NODES}]},
+ {id:'petites-betes', titre:'Les petites bêtes du jardin', categorie:'animaux', age:2, interactif:false, art:'🐞', gradient:['#a8e063','#56ab2f'], resume:"Une promenade dans le jardin de Varades à la rencontre des petites bêtes.", episodes:[{id:'betes-ep1', label:'S1:E1', titre:'La coccinelle perdue', type:'lineaire', duree:180, texte:"Dans le jardin de Varades, une petite coccinelle rouge cherche sa maison. Elle traverse les pâquerettes, sous les arrosoirs, et trouve enfin sa feuille préférée pour dormir. Bonne nuit la coccinelle !"}]},
+ {id:'dragon-noir', titre:'Le dragon qui a peur du noir', categorie:'calme', age:2, interactif:false, art:'🐉', gradient:['#c3aed6','#8e9aaf'], resume:"Un petit dragon qui a peur du noir, et une veilleuse magique. Histoire douce pour le coucher.", episodes:[{id:'dragon-ep1', label:'S1:E1', titre:'La veilleuse magique', type:'lineaire', duree:240, texte:"Dans sa grotte, le petit dragon tremble quand la nuit tombe. Heureusement, sa veilleuse magique dessine des étoiles au plafond. Un, deux, trois... le dragon s'endort en comptant les étoiles. Dors bien, petit dragon."}]}
 ];
 
 /* ===================== ÉTAT ===================== */
@@ -497,12 +421,8 @@ function storeGet(){ try{ return localStorage.getItem(LS_KEY); }catch(e){ return
 function storeSet(v){ memStore.v = v; try{ localStorage.setItem(LS_KEY, v); }catch(e){} }
 let S;
 function load(){
-  try{ const s = JSON.parse(storeGet()||'null'); if(s){ s.played=s.played||[];
-    // les blob: de l'ancien chargement sont morts : on les purge pour retomber sur pastille image embarquée / cartoon de catégorie
-    (s.series||[]).forEach(x=>{ if(x && typeof x.coverUrl==='string' && x.coverUrl.indexOf('blob:')===0) x.coverUrl=null; (x.episodes||[]).forEach(e=>{ if(e && typeof e.coverUrl==='string' && e.coverUrl.indexOf('blob:')===0) e.coverUrl=null; }); });
-    Object.keys(s.voices||{}).forEach(k=>{ if(String(s.voices[k]).indexOf('blob:')===0) delete s.voices[k]; });
-    return s; } }catch(e){}
-  const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null};
+  try{ const s = JSON.parse(storeGet()||'null'); if(s){ s.played=s.played||[]; return s; } }catch(e){}
+  const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, randMode:true, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null};
   if(!s.profiles.length){
     s.profiles=[{id:'anelia',name:'Anélia',age:7,av:'cat'},{id:'mewen',name:'Méwen',age:2,av:'robot'}];
     s.settings={anelia:{antizap:'off',timer:90,barre:true,nav7:false,plus7:true,nuit:false}, mewen:{antizap:'off',timer:30,barre:false,nav7:false,plus7:false,nuit:false}};
@@ -511,7 +431,6 @@ function load(){
   return s;
 }
 S = load();
-function migrateAvatars(){ let maj=false; S.profiles.forEach(p=>{ if(/méwen/i.test(p.name||'') && p.av!=='img:a9'){ p.av='img:a9'; maj=true; } if(/anélia/i.test(p.name||'') && p.av!=='img:a10'){ p.av='img:a10'; maj=true; } }); if(maj){ save(); renderProfils(); } }
 function save(){ storeSet(JSON.stringify(S)); if(drive.ready) syncAppData(); }
 function st(pid){ return S.settings[pid] || (S.settings[pid]={antizap:'off',timer:null,barre:false,nav7:false,plus7:false,nuit:false}); }
 function markPlayed(id){ if(S.played && !S.played.includes(id)){ S.played.push(id); save(); } }
@@ -520,41 +439,25 @@ function profil(){ return S.profiles.find(p=>p.id===S.profil) || S.profiles[0]; 
 /* ===================== OUTILS ===================== */
 const $=id=>document.getElementById(id);
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2400); }
-window.addEventListener('error', e=>{ try{ toast('Erreur: '+((e&&e.message)||(e&&e.type)||'inconnue')); }catch(_){} });
-// déverrouille l'orientation si une ancienne install PWA l'avait verrouillée en portrait
-window.addEventListener('pointerdown', ()=>{ try{ if(typeof screen!=='undefined' && screen.orientation && screen.orientation.unlock) screen.orientation.unlock().catch(()=>{}); }catch(e){} }, {once:true});
 function fmt(s){ s=Math.max(0,Math.round(s)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 function fmtTimer(m){ m=Math.round(m); const h=Math.floor(m/60), mm=m%60; return (h?h+'h ':'')+String(mm).padStart(2,'0')+'min 00s'; }
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 const AV = {
  cat:'<svg viewBox="0 0 100 100" width="46"><path d="M28 34L22 14l20 12z" fill="#f5a13d"/><path d="M72 34l6-20-20 12z" fill="#f5a13d"/><circle cx="50" cy="55" r="30" fill="#f5a13d"/><circle cx="40" cy="52" r="6" fill="#fff"/><circle cx="60" cy="52" r="6" fill="#fff"/><circle cx="41" cy="53" r="3" fill="#222"/><circle cx="61" cy="53" r="3" fill="#222"/><ellipse cx="50" cy="66" rx="6" ry="4" fill="#e07b39"/></svg>',
- robot:'<svg viewBox="0 0 100 100" width="42"><rect x="30" y="22" width="40" height="34" rx="8" fill="#e63946"/><circle cx="42" cy="38" r="6" fill="#fff"/><circle cx="58" cy="38" r="6" fill="#fff"/><circle cx="43" cy="39" r="3" fill="#222"/><circle cx="59" cy="39" r="3" fill="#222"/><rect x="38" y="62" width="24" height="22" rx="6" fill="#e63946"/><rect x="24" y="64" width="10" height="16" rx="5" fill="#c1121f"/><rect x="66" y="64" width="10" height="16" rx="5" fill="#c1121f"/><circle cx="50" cy="14" r="4" fill="#ffd166"/></svg>',
- chien:'<svg viewBox="0 0 100 100" width="46"><path d="M24 40 L16 16 L40 30 Z" fill="#8d5a2b"/><path d="M76 40 L84 16 L60 30 Z" fill="#8d5a2b"/><circle cx="50" cy="56" r="28" fill="#b07d44"/><circle cx="40" cy="52" r="5" fill="#222"/><circle cx="60" cy="52" r="5" fill="#222"/><ellipse cx="50" cy="66" rx="7" ry="5" fill="#5d3a1a"/><path d="M50 66 v6 M50 72 q-6 5 -11 1 M50 72 q6 5 11 1" stroke="#5d3a1a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>',
- lapin:'<svg viewBox="0 0 100 100" width="46"><ellipse cx="38" cy="24" rx="8" ry="20" fill="#cfc4f5"/><ellipse cx="62" cy="24" rx="8" ry="20" fill="#cfc4f5"/><ellipse cx="38" cy="26" rx="3.6" ry="13" fill="#f2a7c3"/><ellipse cx="62" cy="26" rx="3.6" ry="13" fill="#f2a7c3"/><circle cx="50" cy="62" r="26" fill="#e6ddfa"/><circle cx="41" cy="58" r="4.6" fill="#222"/><circle cx="59" cy="58" r="4.6" fill="#222"/><ellipse cx="50" cy="68" rx="5" ry="3.6" fill="#f2a7c3"/></svg>',
- fusée:'<svg viewBox="0 0 100 100" width="46"><path d="M50 8 C62 22 66 40 62 58 H38 C34 40 38 22 50 8 Z" fill="#e8e8f5"/><circle cx="50" cy="34" r="8" fill="#4d8dff" stroke="#262640" stroke-width="3"/><path d="M38 58 L26 74 L40 70 Z" fill="#e63946"/><path d="M62 58 L74 74 L60 70 Z" fill="#e63946"/><path d="M44 66 h12 l-6 16 z" fill="#ffd166"/></svg>',
- voiture:'<svg viewBox="0 0 100 100" width="46"><path d="M14 58 q0-14 14-16 l6-12 q2-4 8-4 h20 q6 0 8 4 l6 12 q14 2 14 16 v10 h-88 z" fill="#e63946"/><rect x="32" y="34" width="16" height="12" rx="3" fill="#bfe3ff"/><rect x="52" y="34" width="16" height="12" rx="3" fill="#bfe3ff"/><circle cx="30" cy="70" r="9" fill="#262640"/><circle cx="30" cy="70" r="4" fill="#a9a9c4"/><circle cx="70" cy="70" r="9" fill="#262640"/><circle cx="70" cy="70" r="4" fill="#a9a9c4"/></svg>',
- ballon:'<svg viewBox="0 0 100 100" width="46"><circle cx="50" cy="42" r="28" fill="#3ddc5a"/><path d="M50 14 a28 28 0 0 1 0 56 a36 36 0 0 0 0-56" fill="#ffd166" opacity=".85"/><path d="M50 70 l-5 8 h10 z" fill="#e63946"/><path d="M50 78 q-4 8 2 12" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>',
- maison:'<svg viewBox="0 0 100 100" width="46"><path d="M16 50 L50 20 L84 50 Z" fill="#e63946"/><rect x="26" y="50" width="48" height="30" rx="4" fill="#fff7e0"/><rect x="44" y="60" width="12" height="20" rx="2" fill="#8d5a2b"/><rect x="32" y="56" width="9" height="9" rx="2" fill="#bfe3ff"/><rect x="59" y="56" width="9" height="9" rx="2" fill="#bfe3ff"/></svg>',
- arbre:'<svg viewBox="0 0 100 100" width="46"><rect x="44" y="58" width="12" height="24" rx="4" fill="#8d5a2b"/><circle cx="50" cy="40" r="22" fill="#3ddc5a"/><circle cx="34" cy="48" r="14" fill="#2fbf4a"/><circle cx="66" cy="48" r="14" fill="#2fbf4a"/><circle cx="50" cy="22" r="6" fill="#e63946"/><circle cx="36" cy="38" r="4.6" fill="#e63946"/><circle cx="64" cy="38" r="4.6" fill="#e63946"/></svg>',
- étoile:'<svg viewBox="0 0 100 100" width="46"><path d="M50 10 L61 38 L91 40 L68 59 L76 89 L50 72 L24 89 L32 59 L9 40 L39 38 Z" fill="#ffd166" stroke="#e0a92e" stroke-width="3" stroke-linejoin="round"/></svg>',
- dino:'<svg viewBox="0 0 100 100" width="46"><path d="M20 78 q-8-2 -6-10 q2-8 12-8 l4-14 q2-8 10-8 h22 q10 0 12 10 l4 30 q1 8 -6 8 z" fill="#3ddc5a"/><circle cx="62" cy="38" r="4" fill="#262640"/><path d="M30 60 l8-6 8 6 8-6 8 6" stroke="#2fbf4a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M84 52 q10 2 8 10 q-2 6 -10 4" fill="#3ddc5a"/><rect x="34" y="74" width="10" height="10" rx="4" fill="#2fbf4a"/><rect x="58" y="74" width="10" height="10" rx="4" fill="#2fbf4a"/></svg>',
- papillon:'<svg viewBox="0 0 100 100" width="46"><path d="M48 50 C30 20 6 26 14 48 C18 60 36 62 48 54 Z" fill="#4d8dff"/><path d="M52 50 C70 20 94 26 86 48 C82 60 64 62 52 54 Z" fill="#f2a7c3"/><path d="M48 56 C34 62 22 78 36 84 C46 88 50 70 49 58 Z" fill="#4d8dff" opacity=".8"/><path d="M52 56 C66 62 78 78 64 84 C54 88 50 70 51 58 Z" fill="#f2a7c3" opacity=".8"/><rect x="47" y="40" width="6" height="30" rx="3" fill="#262640"/><path d="M48 40 q-6-10 -12-10 M52 40 q6-10 12-10" stroke="#262640" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>',
- poisson:'<svg viewBox="0 0 100 100" width="46"><path d="M14 50 q22-24 48-16 q14 5 18 16 q-4 11 -18 16 q-26 8 -48-16 z" fill="#4d8dff"/><path d="M80 50 l14-12 v24 z" fill="#2f6fd0"/><circle cx="30" cy="46" r="4.6" fill="#fff"/><circle cx="31" cy="47" r="2.4" fill="#262640"/><path d="M44 38 q6 12 0 24" stroke="#2f6fd0" stroke-width="3" fill="none"/></svg>',
- lune:'<svg viewBox="0 0 100 100" width="46"><path d="M62 12 a38 38 0 1 0 26 64 a30 30 0 1 1 -26-64 z" fill="#ffd166"/><circle cx="34" cy="30" r="5" fill="#e0a92e"/><circle cx="26" cy="50" r="3.6" fill="#e0a92e"/><circle cx="80" cy="24" r="3" fill="#fff"/><circle cx="88" cy="40" r="2.2" fill="#fff"/></svg>'
+ robot:'<svg viewBox="0 0 100 100" width="42"><rect x="30" y="22" width="40" height="34" rx="8" fill="#e63946"/><circle cx="42" cy="38" r="6" fill="#fff"/><circle cx="58" cy="38" r="6" fill="#fff"/><circle cx="43" cy="39" r="3" fill="#222"/><circle cx="59" cy="39" r="3" fill="#222"/><rect x="38" y="62" width="24" height="22" rx="6" fill="#e63946"/><rect x="24" y="64" width="10" height="16" rx="5" fill="#c1121f"/><rect x="66" y="64" width="10" height="16" rx="5" fill="#c1121f"/><circle cx="50" cy="14" r="4" fill="#ffd166"/></svg>'
 };
-function avInner(p){ if(!p.av) return AV.cat; if(p.av.indexOf('img:')===0 && typeof AVATARS!=='undefined' && AVATARS[p.av.slice(4)]) return '<img class="avimg" src="'+AVATARS[p.av.slice(4)]+'" alt="">'; if(p.av.indexOf('svg:')===0 && AV[p.av.slice(4)]) return AV[p.av.slice(4)]; return p.av==='robot'?AV.robot:AV.cat; }
-function pavHTML(p, size){ return '<span class="pav" style="background:'+(p.av==='robot'?'#dfe9ff':'#e8e8f5')+'">'+avInner(p)+'</span>'; }
+function pavHTML(p, size){ return '<span class="pav" style="background:'+(p.av==='robot'?'#dfe9ff':'#e8e8f5')+'">'+(p.av==='robot'?AV.robot:AV.cat)+'</span>'; }
 
 /* ===================== ROUTER ===================== */
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
   $(id).classList.add('on');
   ['n-acc','n-search','n-conseils','n-reg'].forEach(n=>$(n).classList.remove('on'));
-  if(id==='s-home'||id==='s-profils')$('n-acc').classList.add('on');
+  if(id==='s-home')$('n-acc').classList.add('on');
   else if(id==='s-search')$('n-search').classList.add('on');
   else if(id==='s-conseils')$('n-conseils').classList.add('on');
   else if(S.mode==='parent')$('n-reg').classList.add('on');
-  $('nav').style.display=(S.mode==='parent')?'flex':'none';
+  $('nav').style.display=(S.mode==='parent'&&id!=='s-profils')?'flex':'none';
   if(id==='s-reglages'||id.startsWith('s-antizap')||id==='s-minuteur'||id==='s-barre'||id==='s-nav'||id==='s-plus7'||id==='s-stockage'||id==='s-nuit'||id==='s-studio'||id==='s-flaam') renderSettingsScreens();
   window.scrollTo(0,0);
 }
@@ -570,42 +473,20 @@ function goHome(pid){
 function renderProfils(){
   const rg='<svg viewBox="0 0 100 100" width="86"><path d="M20 65 a30 30 0 0 1 60 0" fill="none" stroke="url(#rg)" stroke-width="12"/><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff004c"/><stop offset=".25" stop-color="#ff8a00"/><stop offset=".5" stop-color="#ffee00"/><stop offset=".75" stop-color="#00d26a"/><stop offset="1" stop-color="#0095ff"/></linearGradient></defs><text x="50" y="62" text-anchor="middle" fill="#fff" font-size="15" font-weight="900" font-family="Arial">PARENT</text><text x="50" y="78" text-anchor="middle" fill="#fff" font-size="15" font-weight="900" font-family="Arial">ZONE</text></svg>';
   $('pgrid').innerHTML='<button class="prof" data-testid="btn-parents" id="btn-parents"><span class="av" style="background:#000;">'+rg+'</span><span class="nm">Espace parents</span></button>'
-    + S.profiles.map(p=>'<button class="prof" data-testid="prof-'+p.id+'" data-pid="'+p.id+'"><span class="av" style="background:#e8e8f5">'+avInner(p)+'</span><span class="nm">'+esc(p.name)+'</span><span class="ag">'+p.age+' ans</span></button>').join('')
+    + S.profiles.map(p=>'<button class="prof" data-testid="prof-'+p.id+'" data-pid="'+p.id+'"><span class="av" style="background:'+(p.av==='robot'?'#dfe9ff':'#e8e8f5')+'">'+(p.av==='robot'?AV.robot:AV.cat)+'</span><span class="nm">'+esc(p.name)+'</span><span class="ag">'+p.age+' ans</span></button>').join('')
     + '<button class="prof add" data-testid="btn-add-profil" id="btn-add-profil"><span class="av">+</span><span class="nm">Ajouter un profil</span></button>';
   $('btn-parents').onclick=()=>openPin('reglages');
   document.querySelectorAll('.prof[data-pid]').forEach(b=>b.onclick=()=>goHome(b.dataset.pid));
-  $('btn-add-profil').onclick=()=>openProfilForm(null);
+  $('btn-add-profil').onclick=addProfil;
 }
-let profEditing=null, profAv='a1';
-function openProfilForm(pid){
-  profEditing=pid||null;
-  const p=pid? S.profiles.find(x=>x.id===pid):null;
-  $('prof-title').textContent=p? 'Modifier le profil':'Nouveau profil';
-  $('pf-prenom').value=p? (p.prenom||p.name||''):'';
-  $('pf-nom').value=p? (p.nom||''):'';
-  $('pf-dob').value=p&&p.dob? p.dob:'';
-  profAv=p&&p.av? (p.av.indexOf('img:')===0? p.av.slice(4) : (p.av.indexOf('svg:')===0? p.av : 'a1')) : 'a1';
-  renderAvGrid();
-  show('s-prof');
-}
-function closeProfilForm(){ show('s-profils'); }
-function renderAvGrid(){
-  const g=$('avgrid'); const keys=(typeof AVATARS!=='undefined')? Object.keys(AVATARS):[];
-  const svgs=Object.keys(AV);
-  g.innerHTML = (keys.length? keys.map(k=>'<button type="button" class="avpick '+(profAv===k?'on':'')+'" data-av="'+k+'" data-testid="av-'+k+'" onclick="profAv=this.dataset.av; renderAvGrid();"><img src="'+AVATARS[k]+'" alt=""></button>').join('') : '')
-    + svgs.map(k=>'<button type="button" class="avpick avsvg '+(profAv==='svg:'+k?'on':'')+'" data-av="svg:'+k+'" data-testid="av-svg-'+k+'" onclick="profAv=this.dataset.av; renderAvGrid();">'+AV[k]+'</button>').join('')
-    || '<span class="empty">Aucun avatar disponible.</span>';
-}
-function ageFromDob(dob){ if(!dob) return null; const b=new Date(dob+'T00:00:00'); if(isNaN(b)) return null; const n=new Date(); let a=n.getFullYear()-b.getFullYear(); const m=n.getMonth()-b.getMonth(); if(m<0||(m===0&&n.getDate()<b.getDate())) a--; return a; }
-function saveProfil(){
-  const prenom=$('pf-prenom').value.trim(), nom=$('pf-nom').value.trim(), dob=$('pf-dob').value;
-  if(!prenom){ toast('Indiquez au moins un prénom.'); return; }
-  const age0=ageFromDob(dob); const age=Math.max(1,Math.min(17, age0!=null? age0 : ((profEditing? (S.profiles.find(p=>p.id===profEditing)||{}).age : 5)||5)));
-  const name=nom? prenom+' '+nom : prenom;
-  const av=profAv.indexOf('svg:')===0? profAv : 'img:'+profAv;
-  if(profEditing){ const p=S.profiles.find(x=>x.id===profEditing); if(p){ p.prenom=prenom; p.nom=nom; p.name=name; p.age=age; if(dob) p.dob=dob; p.av=av; } }
-  else { const id='p'+Date.now(); S.profiles.push({id, prenom, nom, name, age, dob:dob||null, av}); S.settings[id]={antizap:'off',timer:null,barre:false,nav7:false,plus7:false,nuit:false}; }
-  save(); renderProfils(); closeProfilForm(); toast(profEditing? 'Profil modifié.' : 'Profil créé : '+name+', '+age+' ans.');
+function addProfil(){
+  let name=null, age=null;
+  try{ name=window.prompt('Prénom de l\'enfant ?'); if(name===null) return; age=window.prompt('Âge de '+name+' ?'); }catch(e){ toast('Saisie indisponible ici.'); return; }
+  name=(name||'').trim(); age=parseInt(age)||3;
+  const id='p'+Date.now();
+  S.profiles.push({id, name:name||'Nouveau', age:Math.max(1,Math.min(17,age)), av: S.profiles.length%2?'robot':'cat'});
+  S.settings[id]={antizap:'off',timer:null,barre:age>=7,nav7:false,plus7:false,nuit:false};
+  save(); renderProfils(); toast('Profil créé : '+name+', '+age+' ans. Réglez-le dans l\'espace parents.');
 }
 
 /* ===================== PIN ===================== */
@@ -640,7 +521,6 @@ function runPin(a){
 /* ===================== ACCUEIL ===================== */
 function allPlayed(s){ return s.episodes && s.episodes.length>0 && s.episodes.every(e=>S.played && S.played.includes(e.id)); }
 function visibleSerie(s){
-  if(S.inter && !s.interactif) return false; // mode choix : seules les histoires à choix
   if(!S.profil) return true;
   const p=profil(), stt=st(p.id);
   if(S.cat!=='tout' && s.categorie!==S.cat) return false;
@@ -653,27 +533,8 @@ function renderCats(){
   $('cats').innerHTML=CATS.map(c=>'<button class="cat '+(c.id===S.cat?'on':'')+'" data-testid="cat-'+c.id+'" data-cat="'+c.id+'"><span class="ci">'+c.ic+'</span>'+c.label+'</button>').join('');
   document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{ S.cat=b.dataset.cat; save(); renderCats(); renderCars(); });
 }
-function pastilleHTML(s, cls, artSize){ // pastille ronde façon avatar : image (pastille img:xxx / URL / cover) sinon dégradé + pictogramme
-  const g=s.gradient||['#4d8dff','#262640'];
-  const art=s.art||CAT_ART[s.categorie]||'⭐';
-  let img='';
-  if(s.pastille && s.pastille.indexOf('img:')===0 && typeof AVATARS!=='undefined' && AVATARS[s.pastille.slice(4)]) img='<img src="'+AVATARS[s.pastille.slice(4)]+'" alt="">';
-  else if(s.pastille && /^(https?:|data:)/.test(s.pastille)) img='<img src="'+s.pastille+'" alt="">';
-  else if(s.coverUrl) img='<img src="'+s.coverUrl+'" alt="">';
-  else if(s.categorie && typeof AVATARS!=='undefined' && AVATARS['s-cat-'+s.categorie]) img='<img src="'+AVATARS['s-cat-'+s.categorie]+'" alt="">';
-  return '<span class="'+cls+' past"'+(img?'':' style="background:linear-gradient(135deg,'+g[0]+','+g[1]+')"')+'>'+(img||'<span style="font-size:'+(artSize||30)+'px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))">'+art+'</span>')+'</span>';
-}
-function serieImgSrc(s){ // image dédiée de la série : pastille img:xxx embarquée, URL, ou cover ; sinon '' (dégradé)
-  const p = s.pastille;
-  if(p && p.indexOf('img:')===0 && typeof AVATARS!=='undefined' && AVATARS[p.slice(4)]) return AVATARS[p.slice(4)];
-  if(p && /^(https?:|data:)/.test(p)) return p;
-  if(s.coverUrl) return s.coverUrl;
-  if(s.categorie && typeof AVATARS!=='undefined' && AVATARS['s-cat-'+s.categorie]) return AVATARS['s-cat-'+s.categorie]; // repli : cartoon de la catégorie
-  return '';
-}
-function coverHTML(s, cls){ // l'image de la tuile elle-même, en plein cadre
-  const img = serieImgSrc(s);
-  if(img) return '<span class="cov" style="background-image:url('+img+')"></span>';
+function coverHTML(s, cls){
+  if(s.coverUrl) return '<span class="cov" style="background-image:url('+s.coverUrl+')"></span>';
   const g = s.gradient || ['#4d8dff','#262640'];
   const art = s.art || CAT_ART[s.categorie] || '⭐';
   return '<span class="cov" style="background:linear-gradient(135deg,'+g[0]+','+g[1]+')"><span style="font-size:58px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))">'+art+'</span></span>';
@@ -691,10 +552,10 @@ function renderCars(){
   $('car-fav').innerHTML=f.filter(s=>S.favs.includes(s.id)).map(s=>tileHTML(s)).join('')||'<span class="empty">Aucun favori pour l\'instant.</span>';
   $('car-series').innerHTML=f.map(s=>tileHTML(s).replace('class="tile ','class="tile big ')).join('')||'<span class="empty">Aucune histoire de cette catégorie pour cet âge.</span>';
   $('car-soir').innerHTML=f.filter(s=>s.categorie==='calme'||!s.interactif).map(s=>tileHTML(s)).join('')||'<span class="empty">Rien de doux ici pour l\'instant.</span>';
-  document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openSerie(t.dataset.serie)); // même présentation en mode choix et en mode simple
+  document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openSerie(t.dataset.serie));
   document.querySelectorAll('.badge.heart').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.fav; const i=S.favs.indexOf(id); if(i>=0)S.favs.splice(i,1); else S.favs.push(id); save(); renderCars(); });
 }
-function toggleInter(){ S.inter=!S.inter; save(); document.body.classList.toggle('inter',S.inter); $('btn-inter').classList.toggle('inter-on',S.inter); renderCars(); }
+function toggleInter(){ S.inter=!S.inter; save(); document.body.classList.toggle('inter',S.inter); $('btn-inter').classList.toggle('inter-on',S.inter); }
 
 /* ===================== SÉRIE / ÉPISODES ===================== */
 let curSerie=null;
@@ -703,79 +564,25 @@ function openSerie(id){
   if(!curSerie) return;
   $('serie-titre').textContent=curSerie.titre;
   $('serie-resume').textContent=(curSerie.resume||'')+' — Catégorie '+ (CAT_LABEL[curSerie.categorie]||curSerie.categorie) +', dès '+curSerie.age+' ans'+(curSerie.interactif?' — histoire à choix':'');
-  buildEpCarousel();
+  $('ep-list').innerHTML=curSerie.episodes.map(ep=>{
+    const dl = S.dl.includes(curSerie.id);
+    return '<div class="eprow"><span class="tx"><b>'+esc(ep.label+' — '+ep.titre)+'</b><span>'+(ep.type==='interactif'?'histoire à choix':'durée '+fmt(ep.duree||0))+(dl?' — téléchargé':'')+(S.played.includes(ep.id)?' — écouté ✓':'')+'</span></span>'
+      +'<button class="epbtn" data-testid="ep-'+ep.id+'" data-ep="'+ep.id+'" title="Lire"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></button></div>';
+  }).join('');
+  document.querySelectorAll('.epbtn').forEach(b=>b.onclick=()=>openEpisode(curSerie, b.dataset.ep));
   show('s-serie');
-}
-/* Carrousel de pastilles rondes, une par épisode, avec image dédiée. Même fonctionnement que les choix :
-   défilement de gauche à droite, la voix dit le titre de l'épisode quand sa pastille est au milieu, appui au milieu pour ouvrir. */
-let epCarState=null;
-function epImgSrc(ep){
-  const p = ep.pastille || curSerie.pastille;
-  if(p && p.indexOf('img:')===0 && typeof AVATARS!=='undefined' && AVATARS[p.slice(4)]) return AVATARS[p.slice(4)];
-  if(p && /^(https?:|data:)/.test(p)) return p;
-  if(ep.coverUrl) return ep.coverUrl;
-  return serieImgSrc(curSerie);
-}
-function buildEpCarousel(){
-  const c=$('ep-list'); c.innerHTML='';
-  const car=document.createElement('div');
-  car.className='carrousel epcar'; car.id='ep-carrousel'; car.dataset.testid='ep-carrousel';
-  epCarState={car, items:curSerie.episodes, idx:-1, presenting:true};
-  curSerie.episodes.forEach((ep,i)=>{
-    const b=document.createElement('button');
-    b.className='epitem'; b.dataset.ep=ep.id; b.dataset.i=i; b.dataset.testid='ep-'+ep.id; b.title=ep.label+' — '+ep.titre;
-    b.style.animationDelay=(i*150)+'ms';
-    const src=epImgSrc(ep);
-    if(src) b.innerHTML='<img src="'+src+'" alt="">';
-    else { const g=curSerie.gradient||['#4d8dff','#262640']; b.innerHTML='<span class="epart" style="background:linear-gradient(135deg,'+g[0]+','+g[1]+')">'+(curSerie.art||CAT_ART[curSerie.categorie]||'⭐')+'</span>'; }
-    b.onclick=()=>{
-      if(!epCarState || !epCarState.car.isConnected) return;
-      if(i===centerIndex(epCarState.car)){ const eid=ep.id; epCarState=null; openEpisode(curSerie, eid); }
-      else scrollCarTo(epCarState.car, i);
-    };
-    car.appendChild(b);
-  });
-  c.appendChild(car);
-  let deb=null;
-  car.addEventListener('scroll',()=>{
-    if(!epCarState || !epCarState.car.isConnected) return;
-    clearTimeout(deb);
-    deb=setTimeout(()=>{
-      if(!epCarState || !epCarState.car.isConnected) return;
-      const i=centerIndex(epCarState.car); markCenter(epCarState.car,i);
-      if(!epCarState.presenting && i!==epCarState.idx){ epCarState.idx=i; const ep=epCarState.items[i]; speakNode((ep.label?ep.label+' — ':'')+ep.titre); } // pastille arrêtée au milieu : la voix lit le titre
-    },180);
-  },{passive:true});
-  car.addEventListener('pointerdown',()=>{ if(epCarState) epCarState.presenting=false; },{passive:true}); // défilement manuel : on arrête la présentation auto
-  epPresent(0);
-}
-function epPresent(i){
-  if(!epCarState || !epCarState.car.isConnected || !epCarState.presenting) return;
-  if(i>=epCarState.items.length) return; // présentation terminée : on reste sur le dernier épisode
-  epCarState.idx=i; markCenter(epCarState.car,i); scrollCarTo(epCarState.car,i);
-  const ep=epCarState.items[i];
-  speakNode((ep.label?ep.label+' — ':'')+ep.titre, ()=>{ setTimeout(()=>epPresent(i+1), 400); });
 }
 function renderSearch(q){
   q=(q||'').toLowerCase();
   const all=[]; S.series.forEach(s=>s.episodes.forEach(ep=>all.push({s,ep})));
   const f=all.filter(x=>!q || (x.s.titre+' '+x.ep.titre).toLowerCase().includes(q));
-  $('srch-results').innerHTML=f.length? f.map(x=>'<div class="eprow">'+pastilleHTML(x.s,'eppast',20)+'<span class="tx"><b>'+esc(x.s.titre)+' — '+esc(x.ep.titre)+'</b><span>'+esc(x.ep.label)+'</span></span><button class="epbtn" data-ep="'+x.ep.id+'" data-serie="'+x.s.id+'"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></button></div>').join('') : '<span class="empty">Aucun résultat.</span>';
+  $('srch-results').innerHTML=f.length? f.map(x=>'<div class="eprow"><span class="tx"><b>'+esc(x.s.titre)+' — '+esc(x.ep.titre)+'</b><span>'+esc(x.ep.label)+'</span></span><button class="epbtn" data-ep="'+x.ep.id+'" data-serie="'+x.s.id+'"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></button></div>').join('') : '<span class="empty">Aucun résultat.</span>';
   document.querySelectorAll('#srch-results .epbtn').forEach(b=>b.onclick=()=>openEpisode(S.series.find(s=>s.id===b.dataset.serie), b.dataset.ep));
 }
 
 /* ===================== LECTEUR LINÉAIRE ===================== */
-let audio=new Audio(), playing=false, cur=0, total=0, tick=null, curEp=null, lastOpenAt=0, simTick=null, wallStart=0;
-function unlockAudio(){
-  try{
-    if(audio._unlocked) return; audio._unlocked=true;
-    const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
-    audio.src=SIL; const p=audio.play(); if(p&&p.catch) p.catch(()=>{});
-    setTimeout(()=>{ try{ if(audio.src===SIL){ audio.pause(); audio.removeAttribute('src'); audio.load(); } }catch(e){} },400);
-  }catch(e){}
-}
+let audio=new Audio(), playing=false, cur=0, total=0, tick=null, curEp=null, lastOpenAt=0, simTick=null;
 function openEpisode(serie, epId){
-  unlockAudio();
   const ep=serie.episodes.find(e=>e.id===epId); if(!ep) return;
   // anti-zapping
   const p=profil(), stt=st(p.id);
@@ -783,15 +590,14 @@ function openEpisode(serie, epId){
   const now=Date.now();
   if(az>0 && lastOpenAt && (now-lastOpenAt)/1000 < az && curEp){ toast('Encore un peu avant de changer d\'histoire !'); return; }
   lastOpenAt=now; curEp={serie,ep};
-  if(ep.type==='interactif' && S.inter){ openInter(serie, ep); return; } // mode choix uniquement
+  if(ep.type==='interactif'){ openInter(serie, ep); return; }
   $('ptitle').textContent=serie.titre+' — '+ep.titre;
   const cov = serie.coverUrl ? 'background-image:url('+serie.coverUrl+')' : 'background:linear-gradient(135deg,'+serie.gradient[0]+','+serie.gradient[1]+')';
   $('pcover').style.cssText=cov;
   total=ep.duree||0; cur=0; $('ttot').textContent=fmt(total); $('tcur').textContent='00:00'; $('pbar').max=total||100; $('pbar').value=0;
   setPlay(false);
   show('s-player');
-  if(ep.type==='interactif'){ linState={serie,ep,node:ep.start||'s1'}; } // mode écoute simple : histoire à choix aplatie, lancée seulement au bouton play
-  else { linState=null; loadEpisodeAudio(ep, serie); }
+  loadEpisodeAudio(ep, serie);
 }
 function loadEpisodeAudio(ep, serie){
   const voice = S.voices[ep.id];
@@ -804,63 +610,24 @@ function setPlay(p){
   playing=p;
   const b=$('bigbtn'); b.className=p?'pause':'play';
   $('picon').innerHTML=p?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>';
-  clearInterval(tick); clearInterval(simTick); clearInterval(linTick);
+  clearInterval(tick); clearInterval(simTick);
   if(p){
-    if(linState){ playLinNode(); startTimerCountdown(); return; }
-    wallStart=Date.now()-cur*1000;
-    if(audio.src){
-      const pr=audio.play(); if(pr&&pr.catch) pr.catch(()=>{ if(playing && audio.src){ audio.removeAttribute('src'); speakNode(curEp&&curEp.ep.texte||'', ()=>{ if(playing){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } }); } });
-    } else {
-      speakNode(curEp&&curEp.ep.texte||'', ()=>{ if(playing){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } });
-    }
-    tick=setInterval(()=>{
-      if(audio.src && audio.duration && audio.duration!==total){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); } // vraie durée du mp3
-      cur = audio.src? (audio.currentTime||0) : Math.min(total||Infinity,(Date.now()-wallStart)/1000);
-      $('pbar').value=cur; $('tcur').textContent=fmt(cur);
-      if(audio.ended || (total>0 && cur>=total)){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); }
-    },250);
+    if(audio.src){ audio.play().catch(()=>{}); tick=setInterval(()=>{ cur=audio.currentTime; $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(audio.ended||cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },250); }
+    else { simTick=setInterval(()=>{ cur=Math.min(total,cur+1); $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },1000); speakNode(curEp.ep.texte||''); }
     startTimerCountdown();
-  } else { if(audio.src) audio.pause(); try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} stopTimerCountdown(); }
+  } else { if(audio.src) audio.pause(); stopTimerCountdown(); }
 }
 function togglePlay(){ setPlay(!playing); }
-function seek(v){ v=+v; cur=v; if(audio.src){ try{ audio.currentTime=Math.min(v, audio.duration||v); }catch(e){} } wallStart=Date.now()-v*1000; $('tcur').textContent=fmt(cur); $('pbar').value=Math.round(cur); }
-function closePlayer(){ linState=null; setPlay(false); show(S.mode==='enfant'?'s-home':'s-serie'); }
-
-/* Histoire à choix en mode écoute simple : déroulée dans le lecteur normal, choix tirés au hasard à la fin de chaque voix. */
-let linState=null, linTick=null;
-function startLinBar(){ clearInterval(linTick); wallStart=Date.now()-cur*1000; linTick=setInterval(()=>{ cur=Math.min(total||Infinity,(Date.now()-wallStart)/1000); $('pbar').value=cur; $('tcur').textContent=fmt(cur); },250); }
-function linDone(n){
-  if(!linState || !playing) return;
-  if(/FIN\b/.test(n.texte||'')){ markPlayed(linState.ep.id); setPlay(false); return; } // FIN : on s'arrête, pas de boucle auto
-  const ch=(n.choix&&n.choix.length)?(n.choix.length>1?n.choix[Math.floor(Math.random()*n.choix.length)]:n.choix[0]):null;
-  if(ch && linState.ep.nodes[ch.to]){ linState.node=ch.to; playLinNode(); } else setPlay(false);
-}
-function playLinNode(){
-  const n=linState.ep.nodes[linState.node]; if(!n){ setPlay(false); return; }
-  let txt=n.texte||'';
-  if(n.choix && n.choix.length){ const t2=txt.replace(/[^.!?]*[?？]\s*$/,'').trim(); if(t2) txt=t2; } // histoire fluide : on ne lit pas la phrase qui propose le choix
-  cur=0; total=linState.ep.duree||Math.max(10,Math.ceil(txt.length*0.035));
-  $('ttot').textContent=fmt(total); $('tcur').textContent='00:00'; $('pbar').max=total; $('pbar').value=0;
-  const done=()=>linDone(n);
-  const fit=()=>{ if(audio.duration){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=total; } };
-  const voice=S.voices[linState.ep.id];
-  if(voice){ playAudioSrc(voice, txt, done, fit); startLinBar(); return; }
-  if(n.audioUrl){ playAudioSrc(n.audioUrl, txt, done, fit); startLinBar(); return; }
-  if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ if(!linState) return; playAudioSrc(u, txt, done, fit); startLinBar(); }); return; }
-  audio.removeAttribute('src');
-  startLinBar();
-  speakNode(txt, done); // on attend la vraie fin de la voix, sans minuteur de secours
-}
-let curUtt=null;
-function speakNode(txt, onend){ if(!('speechSynthesis' in window)){ if(onend) setTimeout(onend, 50); return; } try{ const u=new SpeechSynthesisUtterance(txt); u.lang='fr-FR'; if(onend){ u.onend=onend; u.onerror=onend; } curUtt=u; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ if(onend) setTimeout(onend, 50); } }
+function seek(v){ cur=+v; if(audio.src && total) audio.currentTime=Math.min(cur, audio.duration||cur); $('tcur').textContent=fmt(cur); $('pbar').value=cur; }
+function closePlayer(){ setPlay(false); show(S.mode==='enfant'?'s-home':'s-serie'); }
+function speakNode(txt, onend){ if(!('speechSynthesis' in window)){ if(onend) setTimeout(onend, 50); return; } try{ const u=new SpeechSynthesisUtterance(txt); u.lang='fr-FR'; if(onend){ u.onend=onend; u.onerror=onend; } speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ if(onend) setTimeout(onend, 50); } }
 
 /* ===================== LECTEUR INTERACTIF ===================== */
-let interState=null, interFrom='s-home', interWaitPlay=false;
+let interState=null;
 function openInter(serie, ep){
-  const cur=document.querySelector('.screen.on'); interFrom=cur?cur.id:'s-home';
   interState={serie,ep,node:ep.start||'s1'};
-  carState=null; interWaitPlay=true; // pas de démarrage auto : bouton play requis
   show('s-inter');
+  $('rand').checked=S.randMode;
   renderNode();
 }
 function renderNode(){
@@ -870,173 +637,71 @@ function renderNode(){
   const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+(s.gradient?s.gradient[0]:'#4d8dff')+','+(s.gradient?s.gradient[1]:'#262640')+')';
   $('scene').style.cssText=cov+';min-height:140px;';
   $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
-  $('ptext').textContent=n.texte; $('ptext').style.display='none'; // mode choix : la voix suffit, le texte est masqué
-  const sc=$('scene'); sc.classList.remove('fadein'); void sc.offsetWidth; sc.classList.add('fadein');
+  $('ptext').textContent=n.texte;
   if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
-  $('inter-bar').style.display='';
-  $('choix').style.display='block';
-  if(interWaitPlay){ // épisode choisi : on attend le bouton play
-    $('choix').innerHTML=''; // pas de message : on attend le bouton play en silence
-    interPlaying=false; setInterBtn();
-    startInterBar(interState.ep.duree||n.duree||ttsDur(n.texte),'wall');
-  } else {
-    $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>';
-    interPlaying=true; setInterBtn();
-    playNodeAudio(n);
-  }
+  const simple = S.randMode && n.choix.length>0;
+  $('inter-bar').style.display = simple ? 'flex' : 'none';
+  $('choix').style.display = simple ? 'none' : 'block';
+  $('choix').innerHTML = simple ? '' : '<div class="empty">🎧 écoute l\'histoire…</div>';
+  playNodeAudio(n);
 }
 function onNodeEnded(n){
   if(!interState || n._ended) return;
   if(interState.ep.nodes[interState.node]!==n) return;
   n._ended=true;
-  stopInterBar();
-  try{ $('ibar').value=$('ibar').max||100; }catch(e){}
-  interPlaying=false; setInterBtn();
+  if(S.randMode && n.choix.length>0){ // mode simple : enchaînement automatique à la fin de la voix
+    const ch = n.choix.length>1 ? n.choix[Math.floor(Math.random()*n.choix.length)] : n.choix[0];
+    interState.node=ch.to; renderNode(); return;
+  }
   revealChoices(n);
-}
-/* Carrousel d'icônes (images) défilant de droite à gauche. La voix annonce chaque icône arrêtée au centre. */
-let carState=null;
-/* Correspondance label -> image embarquée, pour les histoires Drive dont les choix n'ont pas de champ ic. */
-const CHOIX_LABEL = { 'Une cabane':'cabane', 'Une voiture':'voiture', 'Un robot':'robot', 'Une fenêtre ronde':'fenetre-ronde', 'Un toboggan':'toboggan', 'Continuer':'continuer', 'Une décapotable':'decapotable', 'Un camion de pompiers':'camion-pompiers', "Partir à l'aventure":'aventure', 'Aller manger des glaces':'glaces', 'Sauver le chat du voisin':'sauver-chat', 'Arroser le jardin de mamie':'arroser-jardin', 'Lui apprendre à danser':'danser', 'Lui demander de ranger le grenier':'ranger', 'Recommencer le rangement':'ranger', 'Une valse lente':'valse', 'Le moonwalk':'moonwalk', 'Lui pardonner':'pardonner', "Rejouer l'histoire":'rejouer' };
-function icSrc(ch){ // "choix/cabane.jpg" -> data-URI embarquée si dispo, sinon label -> image embarquée, sinon le chemin tel quel (fichier à côté de l'app ou URL Drive)
-  if(!ch.ic && ch.label && typeof CHOIX_IMG!=='undefined'){ const slug=CHOIX_LABEL[ch.label]; if(slug && CHOIX_IMG[slug]) return CHOIX_IMG[slug]; }
-  if(!ch.ic) return '';
-  if(/^data:image\//.test(ch.ic) || /^https?:/.test(ch.ic)) return ch.ic;
-  const m = typeof CHOIX_IMG!=='undefined' && ch.ic.match(/choix\/([\w-]+)\.(jpg|png)$/i);
-  if(m && CHOIX_IMG[m[1]]) return CHOIX_IMG[m[1]];
-  return ch.ic;
-}
-function centerIndex(car){
-  const cr=car.getBoundingClientRect?car.getBoundingClientRect():{left:0,width:0};
-  const mid = cr.width ? cr.left+cr.width/2 : car.scrollLeft+(car.clientWidth||0)/2;
-  let best=0, bd=1e9;
-  Array.from(car.children).forEach((el,i)=>{
-    let c;
-    if(cr.width && el.getBoundingClientRect){ const b=el.getBoundingClientRect(); c = b.width ? b.left+b.width/2 : el.offsetLeft+el.offsetWidth/2; }
-    else c = (el.offsetLeft||0)+(el.offsetWidth||0)/2;
-    const d=Math.abs(c-mid); if(d<bd){ bd=d; best=i; }
-  });
-  return best;
-}
-function markCenter(car,i){ Array.from(car.children).forEach((el,j)=>el.classList.toggle('center', j===i)); }
-function scrollCarTo(car,i){
-  const el=car.children[i]; if(!el) return;
-  const cr=car.getBoundingClientRect?car.getBoundingClientRect():{left:0,width:0};
-  if(cr.width && el.getBoundingClientRect){ const b=el.getBoundingClientRect(); car.scrollTo({left:car.scrollLeft+(b.left+b.width/2)-(cr.left+cr.width/2),behavior:'smooth'}); return; }
-  car.scrollTo({left: el.offsetLeft-(car.clientWidth-el.offsetWidth)/2, behavior:'smooth'});
-}
-function presentCar(i){
-  if(!carState || !carState.car.isConnected || !carState.presenting) return;
-  if(i>=carState.items.length) return; // présentation terminée : on reste sur la dernière icône, en attente du choix
-  carState.idx=i; markCenter(carState.car,i); scrollCarTo(carState.car,i);
-  speakNode(carState.items[i].label, ()=>{ setTimeout(()=>presentCar(i+1), 400); });
 }
 function revealChoices(n){
   const c=$('choix'); c.innerHTML='';
-  const items=n.choix||[];
-  const car=document.createElement('div');
-  car.className='carrousel'; car.id='carrousel'; car.dataset.testid='carrousel';
-  carState={car, items, idx:-1, presenting:true};
-  items.forEach((ch,i)=>{
+  n.choix.forEach((ch,i)=>{
     const b=document.createElement('button');
-    b.className='chitem'; b.dataset.to=ch.to; b.dataset.i=i; b.style.animationDelay=(i*150)+'ms';
-    const src=icSrc(ch);
-    if(src && (/^data:image\//.test(src) || /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(src))) b.innerHTML='<img src="'+src+'" alt="">';
-    else if(ch.ic && ch.ic.indexOf('<')===0) b.innerHTML=ch.ic;
-    else if(ch.ic) b.innerHTML='<span style="font-size:46px">'+ch.ic+'</span>';
-    else if(ch.label) b.innerHTML='<span class="chlab">'+esc(ch.label)+'</span>';
-    else b.innerHTML='<span style="font-size:46px">⭐</span>';
-    b.onclick=()=>{
-      if(!carState || !carState.car.isConnected) return;
-      if(i===centerIndex(carState.car)){ const to=ch.to; carState=null; interWaitPlay=false; interState.node=to; renderNode(); }
-      else scrollCarTo(carState.car,i);
-    };
-    car.appendChild(b);
+    b.className='choix'+(i>0?' alt':''); b.dataset.to=ch.to;
+    if(ch.ic) b.innerHTML='<span class="chic">'+(ch.ic.indexOf('<')===0?ch.ic:'<span>'+ch.ic+'</span>')+'</span><span>'+esc(ch.label)+'</span>';
+    else b.textContent=ch.label;
+    b.onclick=()=>{ interState.node=ch.to; renderNode(); };
+    c.appendChild(b);
   });
-  c.appendChild(car);
-  let deb=null;
-  car.addEventListener('scroll',()=>{
-    if(!carState || !carState.car.isConnected) return;
-    clearTimeout(deb);
-    deb=setTimeout(()=>{
-      if(!carState || !carState.car.isConnected) return;
-      const i=centerIndex(carState.car); markCenter(carState.car,i);
-      if(!carState.presenting && i!==carState.idx){ carState.idx=i; speakNode(carState.items[i].label); } // icône arrêtée au centre : la voix relit le choix
-    },180);
-  },{passive:true});
-  car.addEventListener('pointerdown',()=>{ if(carState) carState.presenting=false; },{passive:true}); // défilement manuel : on arrête la présentation auto
-  presentCar(0);
-}
-let interTick=null, interDur=0, interStart=0, interMode='wall', interEl=0, interPlaying=false, interTTS=false;
-function ttsDur(t){ return Math.max(4, Math.round(String(t||'').length/14)); }
-function startInterBar(dur, mode){
-  stopInterBar();
-  interDur=Math.max(1,dur||0); interMode=mode||'wall'; interStart=Date.now(); interEl=0;
-  $('ittot').textContent=fmt(interDur);
-  $('ibar').max=Math.max(1,Math.round(interDur)); $('ibar').value=0; $('itcur').textContent='00:00';
-  interTick=setInterval(interTickFn,250); interTickFn();
-}
-function interTickFn(){
-  if(!interPlaying) return; // pause : le curseur reste figé
-  let el;
-  if(audio.src && audio.duration){ // dès que le fichier donne sa durée réelle, on se cale dessus
-    interMode='audio'; interDur=audio.duration;
-    $('ittot').textContent=fmt(interDur); $('ibar').max=Math.max(1,Math.round(interDur));
-    el=audio.currentTime||0;
+  if(S.randMode && n.choix.length>1){
+    const b=document.createElement('button');
+    b.className='choix rand'; b.dataset.testid='btn-random';
+    b.innerHTML='<span class="chic"><span>🎲</span></span><span>Tirage au hasard (mode simple)</span>';
+    b.onclick=()=>{ const ch=n.choix[Math.floor(Math.random()*n.choix.length)]; interState.node=ch.to; renderNode(); };
+    c.appendChild(b);
   }
-  else el=(Date.now()-interStart)/1000;
-  interEl=Math.min(el, interDur);
-  $('ibar').value=Math.round(interEl); $('itcur').textContent=fmt(interEl);
+}
+let interTick=null, interDur=0, interStart=0;
+function startInterBar(dur){
+  stopInterBar();
+  interDur=Math.max(1,dur); interStart=Date.now();
+  $('ittot').textContent=fmt(interDur);
+  $('ibar').value=0; $('itcur').textContent='00:00';
+  interTick=setInterval(()=>{
+    const el=(Date.now()-interStart)/1000;
+    $('ibar').value=Math.min(100, 100*el/interDur);
+    $('itcur').textContent=fmt(Math.min(el, interDur));
+  },250);
 }
 function stopInterBar(){ clearInterval(interTick); }
-function seekInter(v){
-  v=+v;
-  if(interMode==='audio' && audio.src && audio.duration){ audio.currentTime=Math.min(v, audio.duration); }
-  else interStart=Date.now()-v*1000;
-  interEl=v; $('ibar').value=Math.round(v); $('itcur').textContent=fmt(v);
-}
-function setInterBtn(){ const b=$('ibtn'); if(!b) return; b.className=interPlaying?'pause':'play'; $('iicon').innerHTML=interPlaying?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>'; }
-function toggleInterPlay(){
-  if(!interState) return;
-  if(interWaitPlay){ interWaitPlay=false; interPlaying=true; setInterBtn(); const n0=interState.ep.nodes[interState.node]; if(n0) playNodeAudio(n0); return; } // premier appui sur play : on lance le nœud
-  interPlaying=!interPlaying; setInterBtn();
-  if(!interPlaying){ // pause : le son est coupé, le curseur figé (voir interTickFn)
-    try{ if(audio.src) audio.pause(); }catch(e){}
-    try{ if(curUtt){ curUtt.onend=curUtt.onerror=null; } if(speechSynthesis.pause) speechSynthesis.pause(); }catch(e){}
-    return;
-  }
-  interStart=Date.now()-interEl*1000; // reprise : l'horloge repart du curseur
-  if(interTTS || !audio.src){
-    try{ if(curUtt){ curUtt.onend=curUtt.onerror=null; } speechSynthesis.cancel(); }catch(e){}
-    const n=interState.ep.nodes[interState.node];
-    if(n){ interTTS=true; speakNode(n.texte||'', ()=>onNodeEnded(n)); } // la synthèse ne se "reprend" pas : on la relance
-  } else {
-    const p=audio.play();
-    if(p&&p.catch) p.catch(()=>{ interTTS=true; const n=interState.ep.nodes[interState.node]; if(n){ if(curUtt){ curUtt.onend=curUtt.onerror=null; } speakNode(n.texte||'', ()=>onNodeEnded(n)); } });
-  }
-}
-/* Lecture d'un fichier audio avec filets de sécurité : si play() est refusé (autoplay bloqué) on retombe sur la synthèse vocale ; si aucune donnée n'arrive en 4 s (blob cassé) on considère la lecture terminée. Dans tous les cas, done() est appelé à la vraie fin (onended/onerror) ou au pire via le repli. */
-function playAudioSrc(u, fallbackText, done, onDur, onFallback){
-  interTTS=false;
-  audio.src=u; audio.onended=done; audio.onerror=done;
-  if(onDur) audio.onloadedmetadata=()=>onDur(audio.duration||0);
-  let used=false;
-  audio.play().catch(()=>{ if(used) return; used=true; interTTS=true; if(onFallback) onFallback(); speakNode(fallbackText||'', done); });
-  setTimeout(()=>{ if(!used && audio.readyState===0 && !audio.ended){ used=true; done(); } }, 4000);
-}
 function playNodeAudio(n){
   const ep=interState.ep;
   const done=()=>onNodeEnded(n);
   const voice=S.voices[ep.id];
-  if(voice){ playAudioSrc(voice, n.texte||'', done, d=>startInterBar(d||ep.duree||0,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(ep.duree||0,'wall'); return; }
-  if(n.audioUrl){ playAudioSrc(n.audioUrl, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(n.duree||0,'wall'); return; }
-  if(n.audioFileId){ startInterBar(ep.duree||n.duree||0,'wall'); drive.mediaUrl(n.audioFileId).then(u=>{ playAudioSrc(u, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0,'tts'); }); return; }
-  // démo : synthèse vocale ; on attend la vraie fin de la voix (onend) avant de passer à la suite
-  interTTS=true;
+  if(voice){ audio.src=voice; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||ep.duree||0); audio.play().catch(()=>{}); startInterBar(ep.duree||0); return; }
+  if(n.audioUrl){ audio.src=n.audioUrl; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||0); audio.play().catch(()=>{}); startInterBar(n.duree||0); return; }
+  if(n.audioFileId){ drive.mediaUrl(n.audioFileId).then(u=>{ audio.src=u; audio.onended=done; audio.onloadedmetadata=()=>startInterBar(audio.duration||0); audio.play().catch(()=>{}); startInterBar(0); }); return; }
+  // démo : synthèse vocale, fin détectée via onend, avec repli temporel
   speakNode(n.texte, done);
-  startInterBar(ttsDur(n.texte),'tts');
+  clearTimeout(window._rt);
+  const delay=Math.max(1200, Math.min(6000, (n.texte||'').length*30));
+  window._rt=setTimeout(done, delay);
+  startInterBar(delay/1000);
 }
-function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} try{ audio.onended=null; audio.onerror=null; audio.pause(); audio.currentTime=0; }catch(e){} interPlaying=false; carState=null; stopInterBar(); show(interFrom==='s-inter'||!interFrom?'s-home':interFrom); }
+function autoRand(n){ if(interState && S.randMode && n.choix.length>1){ const ch=n.choix[Math.floor(Math.random()*n.choix.length)]; interState.node=ch.to; renderNode(); } }
+function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} clearTimeout(window._rt); stopInterBar(); show('s-serie'); }
 
 /* ===================== MINUTEUR ===================== */
 const IH=44; let selH=1, selM=30, timerTarget=null, timerFromHome=false;
@@ -1049,7 +714,7 @@ function buildTimer(){
     el.addEventListener('click',e=>{ const it=e.target.closest('.witem'); if(!it)return; const i=+it.dataset.i; el.scrollTo({top:i*IH,behavior:'smooth'}); set(i); mark(el,i); });
   });
 }
-function mark(el,i){ [...el.children].forEach((c,j)=>c.classList.toggle('onsel',j===i)); }
+function mark(el,i){ [...el.children].forEach((c,j)=>c.classList.toggle('sel',j===i)); }
 function openWheelFor(pid, fromHome){
   timerTarget=pid; timerFromHome=!!fromHome;
   const m=st(pid).timer||90; selH=Math.floor(m/60); selM=Math.round((m%60)/5)*5;
@@ -1066,7 +731,6 @@ function renderTimerChip(){
   const c=$('timerchip'); if(!c) return;
   const m = S.profil ? st(S.profil).timer : null;
   if(!m){ c.style.display='none'; } else { c.style.display='inline-block'; c.textContent='⏱ '+fmtTimer(m); }
-  const tb=$('btn-timer'); if(tb) tb.classList.toggle('inter-on', !!m); // le bouton minuteur prend l'état actif comme le robot
 }
 let cdTick=null;
 function startTimerCountdown(){
@@ -1083,9 +747,6 @@ function stopTimerCountdown(){ clearInterval(cdTick); }
 
 /* ===================== RÉGLAGES (écrans détail) ===================== */
 function renderSettingsScreens(){
-  // profils (édition)
-  $('profils-rows').innerHTML=S.profiles.map(p=>'<div class="prow">'+pavHTML(p)+'<span class="tx"><b>'+esc(p.name)+'</b><span>'+(p.dob? 'né(e) le '+esc(p.dob)+' — '+p.age+' ans' : p.age+' ans')+'</span></span><button class="playbtn" data-edit="'+p.id+'" data-testid="edit-'+p.id+'" title="Modifier le profil"><svg viewBox="0 0 24 24" fill="none" stroke="#10231a" stroke-width="2.4" width="22"><path d="M4 20l4-1L20 7a2.1 2.1 0 0 0-3-3L5 16z"/></svg></button></div>').join('');
-  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openProfilForm(b.dataset.edit));
   // anti-zapping
   $('antizap-rows').innerHTML=S.profiles.map(p=>'<div class="prow">'+pavHTML(p)+'<span class="tx"><b>'+esc(p.name)+'</b><span>'+p.age+' ans</span></span><select class="sel" data-az="'+p.id+'"><option value="off"'+(st(p.id).antizap==='off'?' selected':'')+'>Désactiver</option><option value="15"'+(st(p.id).antizap==='15'?' selected':'')+'>15 sec</option><option value="30"'+(st(p.id).antizap==='30'?' selected':'')+'>30 sec</option><option value="60"'+(st(p.id).antizap==='60'?' selected':'')+'>60 sec</option></select></div>').join('');
   document.querySelectorAll('[data-az]').forEach(s=>s.onchange=()=>{ st(s.dataset.az).antizap=s.value; save(); });
@@ -1111,10 +772,10 @@ function renderSettingsScreens(){
   // flaam
   renderFlaam();
   // langue
-
+  document.querySelectorAll('#seg-lang button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#seg-lang button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.lang=b.textContent; save(); });
   // compte
   $('compte-label').textContent = S.account? S.account : 'Se connecter avec Google';
-  $('compte-sub').textContent = S.account? 'Connecté — Histoires depuis votre Drive' : (DEMO? 'Mode démo (renseignez CLIENT_ID dans index.html)' : 'Histoires depuis votre Drive');
+  $('compte-sub').textContent = S.account? 'Connecté — Histoires depuis votre Drive (toucher la ligne pour rafraîchir)' : (DEMO? 'Mode démo (renseignez CLIENT_ID dans index.html)' : 'Histoires depuis votre Drive');
   $('btn-deco').style.display = S.account? 'block':'none';
 }
 function renderDl(){
@@ -1163,13 +824,6 @@ function renderFlaam(){
 }
 
 /* ===================== DRIVE (mode connecté) ===================== */
-function normT(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
-function demoPastilleForTitre(titre){ // image cartoon embarquée quand une histoire de démo porte le même titre
-  const n=normT(titre); if(!n) return null;
-  const d=DEMO_SERIES.find(s=>normT(s.titre)===n); if(d && d.pastille) return d.pastille;
-  for(const s of DEMO_SERIES){ const ep=(s.episodes||[]).find(e=>normT(e.titre)===n); if(ep && ep.pastille) return ep.pastille; }
-  return null;
-}
 const drive = {
   ready:false, token:null,
   async api(path, opts){ const r=await fetch('https://www.googleapis.com/drive/v3/'+path, {...opts, headers:{...{Authorization:'Bearer '+this.token}, ...(opts&&opts.headers||{})}}); if(!r.ok) throw new Error('Drive '+r.status); return r.json(); },
@@ -1187,7 +841,6 @@ const drive = {
       const sj=kids.find(k=>k.title==='serie.json');
       if(!sj) continue;
       const data=await this.getJson(sj.id);
-      if(!data.pastille){ const dp=demoPastilleForTitre(data.titre); if(dp) data.pastille=dp; } // image embarquée si même titre qu'une démo
       data.id=sf.id; data._dir=sf.id;
       const cover=kids.find(k=>k.title==='cover.jpg'||k.title==='cover.png');
       if(cover) data.coverUrl=await this.mediaUrl(cover.id);
@@ -1211,14 +864,13 @@ const drive = {
     const kids=await this.listChildren(epDir.id);
     const mj=kids.find(k=>k.title==='meta.json'); if(!mj) return null;
     const meta=await this.getJson(mj.id);
-    if(!meta.pastille){ const dp=demoPastilleForTitre(meta.titre); if(dp) meta.pastille=dp; }
     meta.id=epDir.id; meta._dir=epDir.id;
     const cover=kids.find(k=>k.title==='cover.jpg'||k.title==='cover.png');
     if(cover) meta.coverUrl=await this.mediaUrl(cover.id);
     const audioDir=kids.find(k=>k.title==='audio'&&k.mimeType==='application/vnd.google-apps.folder');
     const audioFiles = audioDir? await this.listChildren(audioDir.id) : kids.filter(k=>/\.mp3$/.test(k.title));
     const audioMap={}; audioFiles.forEach(a=>{ audioMap[a.title.replace(/\.mp3$/,'')]=a.id; });
-    if(meta.type==='interactif' && meta.nodes){ Object.values(meta.nodes).forEach(n=>{ const f=n.audio&&n.audio.replace(/^audio\//,''); if(f&&audioMap[f]) n.audioFileId=audioMap[f]; }); }
+    if(meta.type==='interactif' && meta.nodes){ Object.values(meta.nodes).forEach(n=>{ const f=n.audio&&n.audio.replace(/^audio\//,'').replace(/\.mp3$/i,''); if(f&&audioMap[f]) n.audioFileId=audioMap[f]; }); }
     if(meta.type==='lineaire'){ const a=kids.find(k=>/\.mp3$/.test(k.title)); if(a) meta.audioFileId=a.id; }
     return meta;
   },
@@ -1248,77 +900,44 @@ async function loadGis(){
   if(window.google && window.google.accounts) return;
   await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
 }
-async function connectGoogle(){
-  if(DEMO){ toast('Mode démo : renseignez CLIENT_ID dans index.html puis hébergez en HTTPS pour connecter Google Drive.'); return; }
+async function handleToken(r, silent){
+  if(r.error){ if(!silent) toast('Connexion refusée.'); return false; }
+  drive.token=r.access_token; drive.ready=true;
+  try{ const me=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+r.access_token}}).then(x=>x.json()); S.account=me.email||'compte Google'; }catch(e){ S.account='compte Google'; }
+  save();
+  await drive.loadAppData(); save();
+  S.series=await drive.loadSeries();
+  // résout les couvertures d'épisodes manquantes
+  S.series.forEach(s=>s.episodes.forEach(ep=>{ if(!ep.coverUrl && s.coverUrl) ep.coverUrl=s.coverUrl; }));
+  save(); renderCats(); renderCars(); renderSettingsScreens();
+  if(!silent){ toast('Connecté à Google Drive : '+S.series.length+' série(s) trouvée(s).'); show('s-reglages'); }
+  return true;
+}
+async function connectGoogle(silent){
+  if(DEMO){ if(!silent) toast('Mode démo : renseignez CLIENT_ID dans index.html puis hébergez en HTTPS pour connecter Google Drive.'); return; }
   try{
     await loadGis();
-    tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID, scope:CONFIG.SCOPES, callback:async r=>{
-      if(r.error){ toast('Connexion refusée.'); return; }
-      drive.token=r.access_token; drive.ready=true;
-      try{ const me=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+r.access_token}}).then(x=>x.json()); S.account=me.email||'compte Google'; }catch(e){ S.account='compte Google'; }
-      save();
-      await drive.loadAppData(); migrateAvatars(); save();
-      S.series=await drive.loadSeries();
-      // résout les couvertures d'épisodes manquantes
-      S.series.forEach(s=>s.episodes.forEach(ep=>{ if(!ep.coverUrl && s.coverUrl) ep.coverUrl=s.coverUrl; }));
-      save(); renderCats(); renderCars(); renderSettingsScreens();
-      toast('Connecté à Google Drive : '+S.series.length+' série(s) trouvée(s).');
-      show('s-reglages');
-    }});
-    tokenClient.requestAccessToken({prompt:'consent'});
-  }catch(e){ toast('Connexion Google impossible : vérifiez CLIENT_ID et les origines autorisées.'); }
+    tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID, scope:CONFIG.SCOPES, callback:r=>handleToken(r, !!silent)});
+    tokenClient.requestAccessToken({prompt: silent? '' : 'consent'});
+  }catch(e){ if(!silent) toast('Connexion Google impossible : vérifiez CLIENT_ID et les origines autorisées.'); }
 }
 async function disconnectGoogle(){ drive.ready=false; drive.token=null; S.account=null; save(); renderSettingsScreens(); toast('Déconnecté.'); }
 
 /* ===================== PWA ===================== */
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
-  window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('sw.js').then((reg)=>{ try{ reg.update(); }catch(e){} }).catch(()=>{});
-  });
+  window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
-/* Auto-mise à jour : si version.txt en ligne diffère de la version chargée, on purge les SW et les caches puis on recharge en contournant le cache. */
-(async function checkVersion(){
-  try{
-    if(!/^https?:$/.test(location.protocol)) return;
-    if(location.search && location.search.indexOf('v=') >= 0) return; // rechargement forcé déjà effectué
-    const res = await fetch('version.txt', {cache:'no-store'});
-    if(!res.ok) return;
-    const v = String(await res.text()).trim();
-    if(!v || v === CONFIG.APP_VERSION) return;
-    if('serviceWorker' in navigator){
-      const regs = await navigator.serviceWorker.getRegistrations();
-      for(const r of regs){ try{ await r.unregister(); }catch(e){} }
-    }
-    if(window.caches){
-      const keys = await caches.keys();
-      for(const k of keys){ try{ await caches.delete(k); }catch(e){} }
-    }
-    location.replace(location.pathname + '?v=' + Date.now());
-  }catch(e){ /* hors ligne ou fetch bloqué : on garde la version en cours */ }
-})();
 
 /* ===================== INIT ===================== */
 try{
-  document.querySelectorAll('.ver').forEach(vl=>{ vl.textContent = 'Labistoire — version ' + CONFIG.APP_VERSION; });
-  // splash d'ouverture : petite musique + animation du logo, puis page des profils
-  try{
-    const sp=$('splash');
-    if(sp){
-      try{
-        const AC=window.AudioContext||window.webkitAudioContext;
-        if(AC){ const ac=new AC(); const notes=[523.25,659.25,783.99,1046.5]; let t=ac.currentTime+0.05; notes.forEach(f=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.18,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.45); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.5); t+=0.22; }); }
-      }catch(e){}
-      try{ setTimeout(()=>{ sp.classList.add('off'); }, 2400); }catch(e){ sp.classList.add('off'); }
-    }
-  }catch(e){}
-  migrateAvatars();
   buildTimer();
   renderProfils();
   renderCats(); renderCars();
   show('s-profils');
   document.body.classList.toggle('nuit', S.profil? !!st(S.profil).nuit : false);
+  if(S.account) connectGoogle(true); // reconnexion silencieuse au démarrage : rafraîchit la bibliothèque Drive
 }catch(err){
-  document.body.innerHTML = '<div style="color:#fff;font-family:system-ui;padding:40px;max-width:640px;margin:auto"><h1>Labistoire</h1><p>La démo n\'a pas pu démarrer : '+String(err && err.message || err)+'</p><p style="color:#a9a9c4">Ouvrez la console pour le détail, ou testez l\'app hébergée en HTTPS.</p></div>';
+  document.body.innerHTML = '<div style="color:#fff;font-family:system-ui;padding:40px;max-width:640px;margin:auto"><h1>Histoires</h1><p>La démo n\'a pas pu démarrer : '+String(err && err.message || err)+'</p><p style="color:#a9a9c4">Ouvrez la console pour le détail, ou testez l\'app hébergée en HTTPS.</p></div>';
 }
 </script>
 </body>
