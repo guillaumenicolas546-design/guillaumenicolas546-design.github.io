@@ -123,15 +123,18 @@ async function main(){
   });
 
   // interception de tout Google : faux GIS + fausse API Drive v3
+  // (vrai navigateur = cross-origin : preflight OPTIONS + en-têtes CORS obligatoires sur chaque reponse mockée)
+  const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'authorization,content-type' };
   const apiCalls = [];
   await page.route('**/*', (route) => {
     const u = route.request().url();
     if (!u.includes('googleapis.com') && !u.includes('accounts.google.com')) return route.continue();
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const url = new URL(u);
-    const json = (obj, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(obj) });
-    const bin = (buf, type) => route.fulfill({ status: 200, contentType: type, body: buf });
+    const json = (obj, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { ...CORS }, body: JSON.stringify(obj) });
+    const bin = (buf, type) => route.fulfill({ status: 200, contentType: type, headers: { ...CORS }, body: buf });
     if (url.hostname === 'accounts.google.com' && url.pathname === '/gsi/client'){
-      return route.fulfill({ status: 200, contentType: 'application/javascript', body:
+      return route.fulfill({ status: 200, contentType: 'application/javascript', headers: { ...CORS }, body:
         'window.google=window.google||{};google.accounts={oauth2:{initTokenClient:function(cfg){return{requestAccessToken:function(){setTimeout(function(){cfg.callback({access_token:"fake-token",expires_in:3600});},20);}};}}};' });
     }
     if (url.pathname === '/oauth2/v3/userinfo') return json({ email: 'testeur@example.com', name: 'Testeur' });
@@ -185,7 +188,10 @@ async function main(){
   catch(e){
     tileOk = false;
     const diag = await page.evaluate(() => (typeof runDiag === 'function') ? runDiag() : 'runDiag absent');
-    console.log('--- diagnostic page au moment de l\'échec ---\n' + diag + '\n--- erreurs js ---\n' + errors.join('\n'));
+    String(diag).split('\n').forEach(l => console.log('DIAG ' + l));
+    console.log('DIAG api-calls googleapis :');
+    apiCalls.forEach(u => console.log('DIAG   ' + u));
+    console.log('DIAG erreurs js : ' + (errors.join(' | ') || '(aucune)'));
   }
   check('connexion silencieuse + série Drive affichée (tuile lya-et-meme)', tileOk);
   if (!tileOk){ finish(); return; }
