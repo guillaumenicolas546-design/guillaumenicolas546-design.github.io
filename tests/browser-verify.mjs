@@ -260,7 +260,7 @@ async function main(){
   await click('[data-testid="tile-' + SERIE_LYA + '"]');
   await page.waitForSelector('#s-serie.on', { timeout: 5000 });
   check('ouverture de la série (écran s-serie)', true);
-  const chipInfo = await page.evaluate(() => ({ chips: document.querySelectorAll('#saison-chips .chip').length, eps: document.querySelectorAll('#ep-carrousel .epitem').length, tileSaison: (document.querySelector('[data-testid="tile-' + SERIE_LYA + '"]') || {}).dataset ? document.querySelector('[data-testid="tile-' + SERIE_LYA + '"]').dataset.saison : '?' }));
+  const chipInfo = await page.evaluate((id) => ({ chips: document.querySelectorAll('#saison-chips .chip').length, eps: document.querySelectorAll('#ep-carrousel .epitem').length, tileSaison: (document.querySelector('[data-testid="tile-' + id + '"]') || { dataset: {} }).dataset.saison }), SERIE_LYA);
   check('tuile porte data-saison=1, 1 seule saison -> pas de puces, carrousel filtré (eps=' + chipInfo.eps + ')', String(chipInfo.tileSaison) === '1' && chipInfo.chips === 0 && chipInfo.eps === 1);
 
   await page.waitForSelector('[data-testid="ep-' + EP01 + '"]', { timeout: 5000 });
