@@ -86,7 +86,9 @@ async function waitDeploy(base, version, maxSec){
 
 // ---------- résultat ----------
 const R = [];
+let LAST_STEP = 'boot';
 function check(name, cond){ R.push([name, !!cond]); console.log((cond ? 'PASS' : 'FAIL') + '  ' + name); }
+function step(s){ LAST_STEP = s; console.log('STEP ' + s); }
 
 async function main(){
   const { chromium } = await import('playwright');
@@ -112,6 +114,7 @@ async function main(){
   const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 420, height: 800 } });
   const page = await ctx.newPage();
+  const click = async (sel) => { step('click ' + sel); await page.click(sel); };
 
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
@@ -143,7 +146,7 @@ async function main(){
       const id = url.pathname.split('/').pop();
       if (id === SERIE_JSON) return json(SERIE_DATA);
       if (id === META_JSON) return json(META_DATA);
-      if (id === COVER_SERIE || id === COVER_EP) return bin(PNG_1PX, 'image/jpeg');
+      if (id === COVER_SERIE || id === COVER_EP) return bin(PNG_1PX, 'image/png');
       if (id === AUDIO_X) return bin(WAV_30S, 'audio/wav');
       return json({ error: { message: 'fichier inconnu ' + id } }, 404);
     }
@@ -185,7 +188,7 @@ async function main(){
 
   // sélectionne un profil (écran s-home visible), puis attend la tuile rendue par la reconnexion silencieuse
   await page.waitForSelector('#s-profils.on', { timeout: 15000 });
-  await page.click('[data-testid="prof-anelia"]');
+  await click('[data-testid="prof-anelia"]');
   await page.waitForSelector('#s-home.on', { timeout: 5000 });
 
   let tileOk = true;
@@ -212,22 +215,26 @@ async function main(){
   check('connexion silencieuse + série Drive affichée (tuile lya-et-meme)', tileOk);
   if (!tileOk){ finish(); return; }
 
-  const coverOk = await page.evaluate((id) => {
-    const t = document.querySelector('[data-testid="tile-' + id + '"] img');
-    return !!t && t.complete && t.naturalWidth > 0;
-  }, SERIE_LYA);
+  let coverOk = false;
+  try {
+    coverOk = await page.waitForFunction((id) => {
+      const t = document.querySelector('[data-testid="tile-' + id + '"] img');
+      return !!t && t.complete && t.naturalWidth > 0;
+    }, SERIE_LYA, { timeout: 8000 });
+    coverOk = true;
+  } catch(e) { coverOk = false; }
   check('couverture de la série chargée (cover.jpg -> image décodée)', coverOk);
 
-  await page.click('[data-testid="tile-' + SERIE_LYA + '"]');
+  await click('[data-testid="tile-' + SERIE_LYA + '"]');
   await page.waitForSelector('#s-serie.on', { timeout: 5000 });
   check('ouverture de la série (écran s-serie)', true);
 
   await page.waitForSelector('[data-testid="ep-' + EP01 + '"]', { timeout: 5000 });
-  await page.click('[data-testid="ep-' + EP01 + '"]');
+  await click('[data-testid="ep-' + EP01 + '"]');
   await page.waitForSelector('#s-player.on', { timeout: 5000 });
   check('ouverture de l\'épisode (écran s-player)', true);
 
-  await page.click('#bigbtn'); // play
+  await click('#bigbtn'); // play
   await page.waitForTimeout(1600);
   let st = await page.evaluate(() => ({ v: +document.getElementById('pbar').value, t: document.getElementById('tcur').textContent, dur: audio.duration, src: !!audio.src }));
   check('lecture lancée : audio.src posé et durée lue (' + st.dur + ' s)', st.src && st.dur > 0);
@@ -241,27 +248,27 @@ async function main(){
   const t2 = await page.evaluate(() => document.getElementById('tcur').textContent);
   check('barre continue après seek (tcur=' + t2 + ')', t2 > '00:10');
 
-  await page.click('#bigbtn'); // pause
+  await click('#bigbtn'); // pause
   const t1 = await page.evaluate(() => document.getElementById('tcur').textContent);
   await page.waitForTimeout(900);
   const t2b = await page.evaluate(() => document.getElementById('tcur').textContent);
   check('pause fige la barre (' + t1 + ' -> ' + t2b + ')', t1 === t2b);
 
-  await page.click('#bigbtn'); // reprise
+  await click('#bigbtn'); // reprise
   await page.waitForTimeout(1100);
   const t3 = await page.evaluate(() => document.getElementById('tcur').textContent);
   check('reprise continue depuis la position (' + t1 + ' -> ' + t3 + ')', t3 > t1);
 
   // mode interactif (à choix)
-  await page.click('[data-testid="player-close"]');
+  await click('[data-testid="player-close"]');
   await page.waitForSelector('#s-home.on', { timeout: 5000 });
-  await page.click('#btn-inter'); // mode choix
-  await page.click('[data-testid="tile-' + SERIE_LYA + '"]');
+  await click('#btn-inter'); // mode choix
+  await click('[data-testid="tile-' + SERIE_LYA + '"]');
   await page.waitForSelector('#s-serie.on', { timeout: 5000 });
-  await page.click('[data-testid="ep-' + EP01 + '"]');
+  await click('[data-testid="ep-' + EP01 + '"]');
   await page.waitForSelector('#s-inter.on', { timeout: 5000 });
   check('mode choix : écran interactif ouvert', true);
-  await page.click('#inter-play');
+  await click('#inter-play');
   await page.waitForTimeout(1300);
   const ib = await page.evaluate(() => ({ v: +document.getElementById('ibar').value, t: document.getElementById('itcur').textContent }));
   check('barre interactif avance (itcur=' + ib.t + ')', ib.v > 0 && ib.t !== '00:00');
@@ -291,4 +298,4 @@ function finish(){
   process.exit(fails.length ? 1 : 0);
 }
 
-main().catch(e => { console.error('ERREUR fatale du harnais :', e && e.stack || e); process.exit(1); });
+main().catch(e => { console.error('RESULT-FATAL step=' + LAST_STEP + ' :: ' + (e && e.message || e)); console.error(e && e.stack || e); process.exit(1); });
