@@ -21,6 +21,10 @@ const LYA_COVER = '1CexYpJmmYRPvHQI5Szrhq20kLxu7MIlU';
 const LYA_S1 = '15MjH1zP0DSsk5HHuQuffsUiftEMEwrAs';
 const LYA_S1_COVER = 'LYA_S1_COVER';
 const LYA_EP1 = '1TPhd5q9QFqmyhRfxto6AkUruAi1eqq6f';
+const LYA_EP2 = 'LYA_EP2';
+const LYA_EP3 = 'LYA_EP3';
+const LYA_META2 = 'LYA_META2';
+const LYA_META3 = 'LYA_META3';
 const LYA_EP_COVER = '1etUAihGs_CvAJ9PGL5zr4trHDg4wV4xC';
 const LYA_META = '1f1DgczfkCRidcU3Rpet63ffScq8AqRtk';
 const LYA_AUDIO = '1-bZ0DsqEDO95TkwTQAIdpMhy_2aVSqjn';
@@ -45,7 +49,7 @@ const kids = {
     { id: MACH_SJ, name: 'serie.json', mimeType: 'application/json' },
     { id: MACH_S1, name: 'saison-1', mimeType: FOLDER },
   ],
-  [LYA_S1]: [ { id: LYA_S1_COVER, name: 'cover.jpg', mimeType: 'image/jpeg' }, { id: LYA_EP1, name: 'ep-01', mimeType: FOLDER } ],
+  [LYA_S1]: [ { id: LYA_S1_COVER, name: 'cover.jpg', mimeType: 'image/jpeg' }, { id: LYA_EP3, name: 'ep-03', mimeType: FOLDER }, { id: LYA_EP1, name: 'ep-01', mimeType: FOLDER }, { id: LYA_EP2, name: 'ep-02', mimeType: FOLDER } ], // ordre quelconque, comme l'API Drive
   [MACH_S1]: [ { id: MACH_EP1, name: 'ep-01', mimeType: FOLDER } ],
   [LYA_EP1]: [
     { id: LYA_EP_COVER, name: 'cover.jpg', mimeType: 'image/jpeg' },
@@ -53,6 +57,8 @@ const kids = {
     { id: LYA_AUDIO, name: 'audio', mimeType: FOLDER },
   ],
   [MACH_EP1]: [ { id: MACH_META, name: 'meta.json', mimeType: 'application/json' } ],
+  [LYA_EP2]: [ { id: LYA_META2, name: 'meta.json', mimeType: 'application/json' } ],
+  [LYA_EP3]: [ { id: LYA_META3, name: 'meta.json', mimeType: 'application/json' } ],
   [LYA_AUDIO]: [
     { id: 'a-s1', name: 's1.mp3', mimeType: 'audio/mpeg' },
     { id: 'a-f1', name: 'f1.mp3', mimeType: 'audio/mpeg' },
@@ -68,6 +74,8 @@ const texts = {
     fin1: { texte: 'Fin.', audio: 'audio/fin1.mp3' },
   } }),
   [MACH_META]: JSON.stringify({ titre: 'La machine', type: 'interactif', start: 'a1', nodes: { a1: { texte: 'x' } } }),
+  [LYA_META2]: JSON.stringify({ num: 2, label: 'S1:E2', titre: 'La grotte aux coquillages', type: 'interactif', start: 's1', nodes: { s1: { texte: 'x' } } }),
+  [LYA_META3]: JSON.stringify({ num: 3, label: 'S1:E3', titre: 'Le troisième', type: 'interactif', start: 's1', nodes: { s1: { texte: 'x' } } }),
 };
 
 function fakeFetch(url) {
@@ -151,7 +159,8 @@ globalThis.__done = (async () => {
   const lya = series && series.find(s => s.titre === 'Lya et Mémé');
   R.push(['série « Lya et Mémé » trouvée', !!lya]);
   R.push(['cover série en blob (image Drive chargée)', !!lya && /^blob:/.test(lya.coverUrl || '')]);
-  R.push(['1 épisode chargé', !!lya && lya.episodes.length === 1]);
+  R.push(['3 épisodes chargés', !!lya && lya.episodes.length === 3]);
+  R.push(['épisodes triés du 1er au dernier malgré l’ordre renvoyé par Drive (attendu S1:E1,S1:E2,S1:E3)', !!lya && lya.episodes.map(e=>e.label).join(',') === 'S1:E1,S1:E2,S1:E3']);
   const ep = lya && lya.episodes[0];
   R.push(['épisode « Le secret de la forêt »', !!ep && ep.titre === 'Le secret de la forêt']);
   R.push(['cover épisode en blob', !!ep && /^blob:/.test(ep.coverUrl || '')]);

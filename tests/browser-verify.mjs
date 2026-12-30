@@ -299,13 +299,15 @@ async function main(){
   check('saison chargée depuis le serie.json + dossier saison-1 (titre « ' + (sai && sai.saiTitre) + ' »), cover de saison présente', !!sai && sai.nsai === 1 && sai.saiCover === true && sai.saiTitre === 'La forêt de Varades');
   check('cover de la saison demandée au Drive (médias servis: ' + mediaIds.join(',') + ')', mediaIds.includes(COVER_SAISON));
   check('épisode tagué saison=1', !!sai && sai.epSaison === 1);
+  const ordOk = await page.evaluate(() => { const s=(S.series||[]).find(x=>x.titre&&/Lya et M/.test(x.titre)); if(!s) return {n:0, ok:false, labels:''}; const ks=(s.episodes||[]).map(e=>epTriKey(e)); let ok=ks.length>0; for(let i=1;i<ks.length;i++){ if(ks[i][0]<ks[i-1][0] || (ks[i][0]===ks[i-1][0] && ks[i][1]<ks[i-1][1])) ok=false; } return {n:ks.length, ok, labels:(s.episodes||[]).map(e=>e.label||e.titre).join(',')}; });
+  check('épisodes de la série triés du 1er au dernier (' + ordOk.labels + ')', ordOk.ok && ordOk.n >= 1);
   step('serie');
 
   await click('[data-testid="tile-' + SERIE_LYA + '"]');
   await page.waitForSelector('#s-serie.on', { timeout: 5000 });
   check('ouverture de la série (écran s-serie)', true);
   const chipInfo = await page.evaluate((id) => ({ chips: document.querySelectorAll('#saison-chips .chip').length, eps: document.querySelectorAll('#ep-carrousel .epitem').length, tileSaison: (document.querySelector('[data-testid="tile-' + id + '"]') || { dataset: {} }).dataset.saison }), SERIE_LYA);
-  check('tuile porte data-saison=1, 1 seule saison -> pas de puces, carrousel filtré (eps=' + chipInfo.eps + ')', String(chipInfo.tileSaison) === '1' && chipInfo.chips === 0 && chipInfo.eps === 1);
+  check('tuile porte data-saison=1, 1 seule saison -> pas de puces, carrousel filtré (eps=' + chipInfo.eps + ')', String(chipInfo.tileSaison) === '1' && chipInfo.chips === 0 && chipInfo.eps >= 1);
 
   await page.waitForSelector('[data-testid="ep-' + EP01 + '"]', { timeout: 5000 });
   await click('[data-testid="ep-' + EP01 + '"]');

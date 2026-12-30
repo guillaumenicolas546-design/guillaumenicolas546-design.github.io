@@ -222,7 +222,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.29</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.30</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -362,7 +362,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.29</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.30</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -464,7 +464,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.29'
+  APP_VERSION: '1.2.30'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -525,6 +525,7 @@ function load(){
   try{ const s = JSON.parse(storeGet()||'null'); if(s){ s.played=s.played||[];
     // les blob:/data: média de l'ancien chargement sont morts ou trop gros : on les purge pour retomber sur pastille image embarquée / cartoon de catégorie
     (s.series||[]).forEach(x=>{ if(x && mediaMort(x.coverUrl)) x.coverUrl=null; (x.saisons||[]).forEach(sa=>{ if(sa && mediaMort(sa.coverUrl)) sa.coverUrl=null; }); (x.episodes||[]).forEach(e=>{ if(e && mediaMort(e.coverUrl)) e.coverUrl=null; }); });
+    (s.series||[]).forEach(x=>trierEpisodes(x)); // ordre des épisodes normalisé aussi depuis le cache local
     Object.keys(s.voices||{}).forEach(k=>{ if(mediaMort(s.voices[k])) delete s.voices[k]; });
     return s; } }catch(e){}
   const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null, needReconnect:false};
@@ -1231,6 +1232,8 @@ function renderFlaam(){
 /* ===================== DRIVE (mode connecté) ===================== */
 function normT(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
 function epLabelHR(l){ const m=/^S(\d+)\s*:\s*E(\d+)$/i.exec(String(l||'').trim()); return m? 'Saison '+m[1]+' épisode '+m[2] : (l||''); } // « S1:E1 » -> « Saison 1 épisode 1 » (affichage + voix)
+function epTriKey(ep){ const m=/^S(\d+)\s*:\s*E(\d+)$/i.exec(String((ep&&ep.label)||'').trim()); if(m) return [parseInt(m[1],10), parseInt(m[2],10)]; const d=/^ep-(\d+)$/i.exec(String((ep&&ep._dirName)||'')); return [(ep&&ep.saison)||0, d? parseInt(d[1],10) : 999999]; } // clé de tri : (saison, n° épisode) depuis le label S:E, sinon le nom du dossier ep-N
+function trierEpisodes(s){ if(!s || !Array.isArray(s.episodes)) return; s.episodes.sort((a,b)=>{ const ka=epTriKey(a), kb=epTriKey(b); return (ka[0]-kb[0]) || (ka[1]-kb[1]) || String((a&&a.titre)||'').localeCompare(String((b&&b.titre)||'')); }); } // épisodes toujours affichés du 1er au dernier, quel que soit l'ordre renvoyé par l'API Drive
 function demoPastilleForTitre(titre){ // image cartoon embarquée quand une histoire de démo porte le même titre
   const n=normT(titre); if(!n) return null;
   const d=DEMO_SERIES.find(s=>normT(s.titre)===n); if(d && d.pastille) return d.pastille;
@@ -1285,6 +1288,7 @@ const drive = {
           }catch(e){ /* épisode illisible ignoré */ }
         }
         data.saisons.sort((a,b)=>a.num-b.num);
+        trierEpisodes(data); // épisodes triés (saison, n°) quoi que renvoie l'API Drive
         series.push(data);
       }catch(e){ /* série ignorée */ }
     }
@@ -1295,7 +1299,7 @@ const drive = {
     const mj=kids.find(k=>k.name==='meta.json'); if(!mj) return null;
     const meta=await this.getJson(mj.id);
     if(!meta.pastille){ const dp=demoPastilleForTitre(meta.titre); if(dp) meta.pastille=dp; }
-    meta.id=epDir.id; meta._dir=epDir.id;
+    meta.id=epDir.id; meta._dir=epDir.id; meta._dirName=epDir.name;
     const cover=kids.find(k=>/^cover\.(jpg|jpeg|png|webp)$/i.test(k.name));
     if(cover){ try{ meta.coverUrl=await this.mediaUrl(cover.id); }catch(e){ /* cover optionnel */ } }
     const audioDir=kids.find(k=>k.name==='audio'&&k.mimeType==='application/vnd.google-apps.folder');

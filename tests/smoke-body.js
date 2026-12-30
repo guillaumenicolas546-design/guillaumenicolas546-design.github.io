@@ -242,6 +242,7 @@ globalThis.__done = (async () => {
   ok('demoPastilleForTitre: titre inconnu -> null', demoPastilleForTitre('Une histoire inconnue') === null);
   // libellé d'épisode lisible + tuile avec texte hors image
   ok('epLabelHR: S1:E1 -> Saison 1 épisode 1', epLabelHR('S1:E1')==='Saison 1 épisode 1' && epLabelHR('S2:E12')==='Saison 2 épisode 12' && epLabelHR('')==='' && epLabelHR('x')==='x');
+  { const fake={episodes:[{label:'S1:E3',titre:'c'},{label:'S2:E1',titre:'d'},{label:'S1:E1',titre:'a'},{label:'S1:E2',titre:'b'},{saison:1,_dirName:'ep-10',titre:'e'}]}; trierEpisodes(fake); ok('trierEpisodes: tri croissant (saison, n°) depuis label S:E puis dossier ep-N', fake.episodes.map(e=>e.label||e._dirName).join(',')==='S1:E1,S1:E2,S1:E3,ep-10,S2:E1'); }
   ok('tuile: label sous l\'image (static), cov en bloc relatif', __html.indexOf('.tile .lab{position:static')>=0 && __html.indexOf('.tile .cov{position:relative')>=0);
   globalThis.AVATARS['s-lya-machine'] = 'data:image/jpeg;base64,LYA';
   ok('serieImgSrc: pastille embarquée prioritaire sur coverUrl', serieImgSrc({pastille:'img:s-lya-machine', coverUrl:'http://x/cover.jpg'}) === 'data:image/jpeg;base64,LYA');
