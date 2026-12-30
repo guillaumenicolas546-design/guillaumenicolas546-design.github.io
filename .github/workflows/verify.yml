@@ -1,0 +1,48 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Installer Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Installer Playwright + Chromium
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Tests de fumée node (référence rapide)
+        run: |
+          node tests/smoke.mjs
+          SMOKE_LS=ok node tests/smoke.mjs
+          node tests/mock-drive-v3.mjs
+          node tests/mock-player.mjs
+
+      - name: Vérification navigateur sur les fichiers du commit (serveur local)
+        run: node tests/browser-verify.mjs
+
+      - name: Vérification navigateur sur le site déployé (guillaumenicolas546-design.github.io)
+        run: |
+          V=$(tr -d '[:space:]' < version.txt)
+          echo "Version attendue en ligne : $V"
+          node tests/browser-verify.mjs --url https://guillaumenicolas546-design.github.io --expect-version "$V" --wait-deploy 480

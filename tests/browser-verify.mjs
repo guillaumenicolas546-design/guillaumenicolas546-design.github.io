@@ -1,0 +1,273 @@
+// Vérification navigateur de bout en bout (Playwright) : charge l'appli dans un vrai Chromium,
+// branche un faux client OAuth Google (GIS) et une fausse API Drive v3, puis rejoue le parcours
+// complet : connexion silencieuse, chargement des séries, tuiles avec couverture, épisode,
+// lecture avec barre horloge, seek, pause/reprise, mode interactif.
+// Aucune requête ne part chez Google : tout est intercepté et servi par ce script.
+// Usage :
+//   node tests/browser-verify.mjs                                  -> sert le dépôt local et teste http://127.0.0.1:<port>
+//   node tests/browser-verify.mjs --url https://SITE [--expect-version 1.2.19] [--wait-deploy 480]
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+
+// ---------- args ----------
+const args = process.argv.slice(2);
+function argVal(name, dflt){ const i = args.indexOf(name); return i >= 0 ? args[i+1] : dflt; }
+const OPT_URL = args.includes('--url') ? argVal('--url') : null;
+const EXPECT_VERSION = argVal('--expect-version', null);
+const WAIT_DEPLOY = parseInt(argVal('--wait-deploy', '0'), 10);
+
+// ---------- fausses données Drive ----------
+const FOLDER_HISTOIRES = 'FOLDER_HISTOIRES';
+const SERIE_LYA = 'SERIE_LYA';
+const SAISON1 = 'SAISON1';
+const EP01 = 'EP01';
+const AUDIO_DIR = 'AUDIO_DIR';
+const SERIE_JSON = 'SERIE_JSON';
+const META_JSON = 'META_JSON';
+const COVER_SERIE = 'COVER_SERIE';
+const COVER_EP = 'COVER_EP';
+const AUDIO_X = 'AUDIO_X';
+const FOLDER = 'application/vnd.google-apps.folder';
+
+const SERIE_DATA = { titre: 'Lya et même', categorie: 'aventure', age: 4, interactif: true, art: '🤖', gradient: ['#ffb4a2', '#ff9f6e'], resume: 'Une machine à merveilles dans le grenier.', couverture: 'cover.jpg' };
+const META_DATA = { label: 'S1:E1', titre: 'Le grenier magique', type: 'interactif', duree: 30, start: 's1', nodes: {
+  s1: { texte: 'Dans le grenier, une grosse boîte ronronne. Que choisis-tu ?', audio: 'audio/x.mp3', choix: [ { label: 'Une cabane', to: 'fin', ic: '⭐' } ] },
+  fin: { texte: 'FIN. La machine ronronne de bonheur.', audio: 'audio/x.mp3', choix: [] }
+} };
+
+// 1x1 PNG transparent (vraie image : naturalWidth > 0)
+const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+// WAV 8 bits mono 8 kHz de `seconds` de silence (vrai fichier audio décodable par Chromium)
+function wavBytes(seconds){
+  const rate = 8000, n = Math.floor(seconds * rate);
+  const data = Buffer.alloc(n, 128);
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + n, 4); h.write('WAVE', 8);
+  h.write('fmt ', 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate, 28); h.writeUInt16LE(1, 32); h.writeUInt16LE(8, 34);
+  h.write('data', 36); h.writeUInt32LE(n, 40);
+  return Buffer.concat([h, data]);
+}
+const WAV_30S = wavBytes(30);
+
+// ---------- serveur statique local ----------
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
+function startServer(root){
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/') p = '/index.html';
+    const f = path.join(root, p);
+    if (!f.startsWith(root) || !fs.existsSync(f) || !fs.statSync(f).isFile()){ res.writeHead(404); res.end('404'); return; }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    fs.createReadStream(f).pipe(res);
+  });
+  return new Promise((resolve) => srv.listen(0, '127.0.0.1', () => resolve({ srv, url: 'http://127.0.0.1:' + srv.address().port })));
+}
+
+// ---------- attente du déploiement Pages ----------
+async function waitDeploy(base, version, maxSec){
+  const t0 = Date.now();
+  while ((Date.now() - t0) / 1000 < maxSec){
+    try{
+      const r = await fetch(base + '/version.txt?nocache=' + Date.now());
+      const v = (await r.text()).trim();
+      if (v === version){ console.log('Déploiement confirmé : version.txt en ligne = ' + v); return true; }
+    }catch(e){}
+    await new Promise(r => setTimeout(r, 10000));
+  }
+  return false;
+}
+
+// ---------- résultat ----------
+const R = [];
+function check(name, cond){ R.push([name, !!cond]); console.log((cond ? 'PASS' : 'FAIL') + '  ' + name); }
+
+async function main(){
+  const { chromium } = await import('playwright');
+
+  let base = OPT_URL, srv = null;
+  if (!base){
+    const s = await startServer(ROOT);
+    srv = s.srv; base = s.url;
+    console.log('Serveur local : ' + base);
+  }
+  if (EXPECT_VERSION && WAIT_DEPLOY){
+    const ok = await waitDeploy(base, EXPECT_VERSION, WAIT_DEPLOY);
+    if (!ok){ console.log('version.txt en ligne toujours différent de ' + EXPECT_VERSION + ' après ' + WAIT_DEPLOY + ' s'); }
+  }
+
+  // cohérence version servie
+  const html = await (await fetch(base + '/index.html?nocache=' + Date.now())).text();
+  const vt = (await (await fetch(base + '/version.txt?nocache=' + Date.now())).text()).trim();
+  const mVer = html.match(/APP_VERSION:\s*'([^']*)'/);
+  check('version.txt (' + vt + ') == APP_VERSION servie (' + (mVer && mVer[1]) + ')', mVer && mVer[1] === vt);
+  if (EXPECT_VERSION) check('version déployée == ' + EXPECT_VERSION, vt === EXPECT_VERSION);
+
+  const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 800 } });
+  const page = await ctx.newPage();
+
+  const errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
+
+  // synthèse vocale en puits (ne termine jamais) : la barre doit rester pilotée par l'horloge murale
+  await page.addInitScript(() => {
+    window.speechSynthesis = { cancel(){}, speak(){}, pause(){}, resume(){}, getVoices(){ return []; } };
+  });
+
+  // interception de tout Google : faux GIS + fausse API Drive v3
+  const apiCalls = [];
+  await page.route('**/*', (route) => {
+    const u = route.request().url();
+    if (!u.includes('googleapis.com') && !u.includes('accounts.google.com')) return route.continue();
+    const url = new URL(u);
+    const json = (obj, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(obj) });
+    const bin = (buf, type) => route.fulfill({ status: 200, contentType: type, body: buf });
+    if (url.hostname === 'accounts.google.com' && url.pathname === '/gsi/client'){
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body:
+        'window.google=window.google||{};google.accounts={oauth2:{initTokenClient:function(cfg){return{requestAccessToken:function(){setTimeout(function(){cfg.callback({access_token:"fake-token",expires_in:3600});},20);}};}}};' });
+    }
+    if (url.pathname === '/oauth2/v3/userinfo') return json({ email: 'testeur@example.com', name: 'Testeur' });
+    if (url.pathname.startsWith('/upload/drive/v3/files')) return json({ id: 'UPLOAD_OK', name: 'profiles.json' });
+    if (url.pathname.startsWith('/drive/v3/files/') && url.searchParams.get('alt') === 'media'){
+      const id = url.pathname.split('/').pop();
+      if (id === SERIE_JSON) return json(SERIE_DATA);
+      if (id === META_JSON) return json(META_DATA);
+      if (id === COVER_SERIE || id === COVER_EP) return bin(PNG_1PX, 'image/jpeg');
+      if (id === AUDIO_X) return bin(WAV_30S, 'audio/wav');
+      return json({ error: { message: 'fichier inconnu ' + id } }, 404);
+    }
+    if (url.pathname === '/drive/v3/files'){
+      const q = url.searchParams.get('q') || '';
+      apiCalls.push(decodeURIComponent(u));
+      let files = [];
+      if (q.includes("'root' in parents")) files = [{ id: FOLDER_HISTOIRES, name: 'Histoires', mimeType: FOLDER }];
+      else if (q.includes("'" + FOLDER_HISTOIRES + "' in parents")) files = [{ id: SERIE_LYA, name: 'lya-et-meme', mimeType: FOLDER }];
+      else if (q.includes("'" + SERIE_LYA + "' in parents")) files = [
+        { id: SERIE_JSON, name: 'serie.json', mimeType: 'application/json' },
+        { id: COVER_SERIE, name: 'cover.jpg', mimeType: 'image/jpeg' },
+        { id: SAISON1, name: 'saison-1', mimeType: FOLDER }];
+      else if (q.includes("'" + SAISON1 + "' in parents")) files = [{ id: EP01, name: 'ep-01', mimeType: FOLDER }];
+      else if (q.includes("'" + EP01 + "' in parents")) files = [
+        { id: META_JSON, name: 'meta.json', mimeType: 'application/json' },
+        { id: COVER_EP, name: 'cover.jpg', mimeType: 'image/jpeg' },
+        { id: AUDIO_DIR, name: 'audio', mimeType: FOLDER }];
+      else if (q.includes("'" + AUDIO_DIR + "' in parents")) files = [{ id: AUDIO_X, name: 'x.mp3', mimeType: 'audio/mpeg' }];
+      else files = []; // appdata, Flaam, etc.
+      return json({ files });
+    }
+    return json({ error: { message: 'endpoint non mocké: ' + u } }, 404);
+  });
+
+  // ---------- parcours ----------
+  await page.goto(base + '/', { waitUntil: 'load' });
+  await page.waitForSelector('#s-profils.on', { timeout: 15000 });
+  check('écran profils au démarrage', true);
+
+  // pose un compte en localStorage puis recharge : la reconnexion silencieuse doit se lancer toute seule
+  await page.evaluate(() => {
+    const k = 'histoires.v1';
+    let s = {}; try { s = JSON.parse(localStorage.getItem(k) || '{}'); } catch(e){}
+    s.account = 'testeur@example.com'; s.needReconnect = false;
+    localStorage.setItem(k, JSON.stringify(s));
+  });
+  await page.reload({ waitUntil: 'load' });
+
+  let tileOk = true;
+  try { await page.waitForSelector('[data-testid="tile-' + SERIE_LYA + '"]', { timeout: 25000 }); }
+  catch(e){
+    tileOk = false;
+    const diag = await page.evaluate(() => (typeof runDiag === 'function') ? runDiag() : 'runDiag absent');
+    console.log('--- diagnostic page au moment de l\'échec ---\n' + diag + '\n--- erreurs js ---\n' + errors.join('\n'));
+  }
+  check('connexion silencieuse + série Drive affichée (tuile lya-et-meme)', tileOk);
+  if (!tileOk){ finish(); return; }
+
+  const coverOk = await page.evaluate(() => {
+    const t = document.querySelector('[data-testid="tile-' + SERIE_LYA + '"] img');
+    return !!t && t.complete && t.naturalWidth > 0;
+  });
+  check('couverture de la série chargée (cover.jpg -> image décodée)', coverOk);
+
+  await page.click('[data-testid="prof-anelia"]');
+  await page.waitForSelector('#s-home.on', { timeout: 5000 });
+  await page.click('[data-testid="tile-' + SERIE_LYA + '"]');
+  await page.waitForSelector('#s-serie.on', { timeout: 5000 });
+  check('ouverture de la série (écran s-serie)', true);
+
+  await page.waitForSelector('[data-testid="ep-' + EP01 + '"]', { timeout: 5000 });
+  await page.click('[data-testid="ep-' + EP01 + '"]');
+  await page.waitForSelector('#s-player.on', { timeout: 5000 });
+  check('ouverture de l\'épisode (écran s-player)', true);
+
+  await page.click('#bigbtn'); // play
+  await page.waitForTimeout(1600);
+  let st = await page.evaluate(() => ({ v: +document.getElementById('pbar').value, t: document.getElementById('tcur').textContent, dur: audio.duration, src: !!audio.src }));
+  check('lecture lancée : audio.src posé et durée lue (' + st.dur + ' s)', st.src && st.dur > 0);
+  check('barre avance en lecture (tcur=' + st.t + ', pbar=' + st.v + ')', st.v > 0 && st.t !== '00:00');
+
+  await page.evaluate(() => seek(10));
+  st = await page.evaluate(() => ({ t: document.getElementById('tcur').textContent, ct: audio.currentTime }));
+  check('seek(10) -> tcur=00:10 et audio.currentTime=' + st.ct.toFixed(1), st.t === '00:10' && Math.abs(st.ct - 10) < 3);
+
+  await page.waitForTimeout(1200);
+  const t2 = await page.evaluate(() => document.getElementById('tcur').textContent);
+  check('barre continue après seek (tcur=' + t2 + ')', t2 > '00:10');
+
+  await page.click('#bigbtn'); // pause
+  const t1 = await page.evaluate(() => document.getElementById('tcur').textContent);
+  await page.waitForTimeout(900);
+  const t2b = await page.evaluate(() => document.getElementById('tcur').textContent);
+  check('pause fige la barre (' + t1 + ' -> ' + t2b + ')', t1 === t2b);
+
+  await page.click('#bigbtn'); // reprise
+  await page.waitForTimeout(1100);
+  const t3 = await page.evaluate(() => document.getElementById('tcur').textContent);
+  check('reprise continue depuis la position (' + t1 + ' -> ' + t3 + ')', t3 > t1);
+
+  // mode interactif (à choix)
+  await page.click('[data-testid="player-close"]');
+  await page.waitForSelector('#s-home.on', { timeout: 5000 });
+  await page.click('#btn-inter'); // mode choix
+  await page.click('[data-testid="tile-' + SERIE_LYA + '"]');
+  await page.waitForSelector('#s-serie.on', { timeout: 5000 });
+  await page.click('[data-testid="ep-' + EP01 + '"]');
+  await page.waitForSelector('#s-inter.on', { timeout: 5000 });
+  check('mode choix : écran interactif ouvert', true);
+  await page.click('#inter-play');
+  await page.waitForTimeout(1300);
+  const ib = await page.evaluate(() => ({ v: +document.getElementById('ibar').value, t: document.getElementById('itcur').textContent }));
+  check('barre interactif avance (itcur=' + ib.t + ')', ib.v > 0 && ib.t !== '00:00');
+  await page.evaluate(() => seekInter(5));
+  const it = await page.evaluate(() => document.getElementById('itcur').textContent);
+  check('seekInter(5) -> itcur=00:05', it === '00:05');
+
+  // régression v2 -> v3 : aucune requête Drive ne doit contenir title= ou view_url
+  const bad = apiCalls.filter(u => /title|view_url/i.test(u));
+  check('aucune requête Drive avec des champs v2 (title/view_url) sur ' + apiCalls.length + ' appels', bad.length === 0);
+  if (bad.length) console.log('Requêtes fautives :\n' + bad.join('\n'));
+
+  // erreurs js : aucune (on ignore les erreurs réseau bénignes type favicon)
+  const realErrors = errors.filter(e => !/favicon|net::ERR_ABORTED.*icon/i.test(e));
+  check('aucune erreur JS console/page (' + realErrors.length + ')', realErrors.length === 0);
+  if (realErrors.length) console.log(realErrors.join('\n'));
+
+  await browser.close();
+  if (srv) srv.close();
+  finish();
+}
+
+function finish(){
+  const fails = R.filter(([, c]) => !c).length;
+  console.log(fails ? '\n' + fails + ' échec(s) sur ' + R.length : '\nOK : ' + R.length + ' vérifications passées');
+  process.exit(fails ? 1 : 0);
+}
+
+main().catch(e => { console.error('ERREUR fatale du harnais :', e && e.stack || e); process.exit(1); });
