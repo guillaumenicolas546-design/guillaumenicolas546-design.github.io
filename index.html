@@ -118,16 +118,30 @@ input[type=range]{flex:1;accent-color:#cfcfe6;}
 .dlrow .tx{flex:1;}.dlrow .tx b{font-size:15px;display:block;line-height:1.25;}.dlrow .tx span{color:var(--muted);font-size:13px;}
 .trash{width:44px;height:44px;border-radius:50%;background:#ff8a00;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 44px;}
 .trash svg{width:20px;height:20px;}
+@media (orientation:landscape){
+body{padding:0;}
+#phone{max-width:none;width:100%;min-height:100dvh;height:100dvh;border-radius:0;box-shadow:none;}
+.screen{padding:12px 22px 0;}
+#scene{min-height:104px;}
+.pgrid{grid-template-columns:repeat(4,1fr);gap:14px;}
+.avgrid{grid-template-columns:repeat(6,1fr);}
+.tile{flex-basis:112px;height:112px;}
+.tile.big{flex-basis:132px;height:132px;}
+#player .covzone{min-height:110px;margin:6px 0;}
+#player .covzone .big{width:140px;height:140px;}
+#bigbtn{width:70px;height:70px;margin:10px auto 6px;}
+#bigbtn svg{width:32px;height:32px;}
+#s-timer{padding-top:10px;}
+}
 #s-timer{padding-top:46px;}
 .tmodal{background:#fff;color:#1e1e33;border-radius:24px;padding:16px 16px 22px;display:flex;flex-direction:column;align-items:center;}
 .thead{width:100%;display:flex;align-items:center;justify-content:space-between;}
 .thead b{font-size:17px;}
 .wheels{position:relative;display:flex;align-items:center;gap:6px;height:176px;margin-top:16px;}
-.selpill{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:44px;background:#efeff4;border-radius:12px;}
 .wheel{position:relative;z-index:1;height:176px;width:76px;overflow-y:auto;scrollbar-width:none;text-align:center;scroll-snap-type:y mandatory;padding:66px 0;background:#fff;border-radius:12px;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);}
 .wheel::-webkit-scrollbar{display:none;}
 .witem{height:44px;line-height:44px;font-size:20px;color:#b6b6c2;font-weight:600;cursor:pointer;scroll-snap-align:center;user-select:none;}
-.witem.sel{color:#111;font-weight:800;}
+.witem.onsel{color:#111;font-weight:800;}
 .wlab{position:relative;z-index:1;color:#9a9aa8;font-size:15px;font-weight:700;}
 .startbtn{width:100%;margin-top:20px;padding:15px;border:none;border-radius:16px;background:var(--accent);color:#1e1e33;font-size:16px;font-weight:800;cursor:pointer;}
 .cancelbtn{display:none;background:none;border:none;color:#d33;margin-top:14px;font-weight:700;font-size:14px;cursor:pointer;}
@@ -194,7 +208,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.7</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.8</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -291,7 +305,6 @@ body.nuit #phone{filter:brightness(.75);}
         <button class="ico xbtn" style="width:36px;height:36px;flex:0 0 36px;" onclick="closeTimer()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="wheels">
-        <div class="selpill"></div>
         <div class="wheel" id="wh" data-testid="wheel-h"></div>
         <span class="wlab">h</span>
         <div class="wheel" id="wm" data-testid="wheel-m"></div>
@@ -335,7 +348,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.7</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.8</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -428,7 +441,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.7'
+  APP_VERSION: '1.2.8'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -648,7 +661,11 @@ function renderCars(){
   $('car-fav').innerHTML=f.filter(s=>S.favs.includes(s.id)).map(s=>tileHTML(s)).join('')||'<span class="empty">Aucun favori pour l\'instant.</span>';
   $('car-series').innerHTML=f.map(s=>tileHTML(s).replace('class="tile ','class="tile big ')).join('')||'<span class="empty">Aucune histoire de cette catégorie pour cet âge.</span>';
   $('car-soir').innerHTML=f.filter(s=>s.categorie==='calme'||!s.interactif).map(s=>tileHTML(s)).join('')||'<span class="empty">Rien de doux ici pour l\'instant.</span>';
-  document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openSerie(t.dataset.serie));
+  document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{
+    const s=S.series.find(x=>x.id===t.dataset.serie);
+    if(S.inter && s && s.interactif && s.episodes && s.episodes.length===1){ openEpisode(s, s.episodes[0].id); return; } // mode choix : on entre directement dans l'histoire, sans page intermédiaire
+    openSerie(t.dataset.serie);
+  });
   document.querySelectorAll('.badge.heart').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.fav; const i=S.favs.indexOf(id); if(i>=0)S.favs.splice(i,1); else S.favs.push(id); save(); renderCars(); });
 }
 function toggleInter(){ S.inter=!S.inter; save(); document.body.classList.toggle('inter',S.inter); $('btn-inter').classList.toggle('inter-on',S.inter); renderCars(); }
@@ -753,11 +770,13 @@ function playLinNode(){
   startLinBar();
   speakNode(txt, done); // on attend la vraie fin de la voix, sans minuteur de secours
 }
-function speakNode(txt, onend){ if(!('speechSynthesis' in window)){ if(onend) setTimeout(onend, 50); return; } try{ const u=new SpeechSynthesisUtterance(txt); u.lang='fr-FR'; if(onend){ u.onend=onend; u.onerror=onend; } speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ if(onend) setTimeout(onend, 50); } }
+let curUtt=null;
+function speakNode(txt, onend){ if(!('speechSynthesis' in window)){ if(onend) setTimeout(onend, 50); return; } try{ const u=new SpeechSynthesisUtterance(txt); u.lang='fr-FR'; if(onend){ u.onend=onend; u.onerror=onend; } curUtt=u; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ if(onend) setTimeout(onend, 50); } }
 
 /* ===================== LECTEUR INTERACTIF ===================== */
-let interState=null;
+let interState=null, interFrom='s-home';
 function openInter(serie, ep){
+  const cur=document.querySelector('.screen.on'); interFrom=cur?cur.id:'s-home';
   interState={serie,ep,node:ep.start||'s1'};
   carState=null;
   show('s-inter');
@@ -770,8 +789,8 @@ function renderNode(){
   const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+(s.gradient?s.gradient[0]:'#4d8dff')+','+(s.gradient?s.gradient[1]:'#262640')+')';
   $('scene').style.cssText=cov+';min-height:140px;';
   $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
-  $('ptext').textContent=n.texte;
-  ['scene','ptext'].forEach(id=>{ const el=$(id); el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); el.onclick=replayNode; el.title='Réécouter'; el.style.cursor='pointer'; });
+  $('ptext').textContent=n.texte; $('ptext').style.display='none'; // mode choix : la voix suffit, le texte est masqué
+  const sc=$('scene'); sc.classList.remove('fadein'); void sc.offsetWidth; sc.classList.add('fadein');
   if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
   $('inter-bar').style.display='';
   $('choix').style.display='block';
@@ -779,7 +798,6 @@ function renderNode(){
   interPlaying=true; setInterBtn();
   playNodeAudio(n);
 }
-function replayNode(){ if(!interState) return; const n=interState.ep.nodes[interState.node]; if(!n) return; n._ended=false; $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>'; interPlaying=true; setInterBtn(); playNodeAudio(n); }
 function onNodeEnded(n){
   if(!interState || n._ended) return;
   if(interState.ep.nodes[interState.node]!==n) return;
@@ -862,7 +880,7 @@ function revealChoices(n){
   car.addEventListener('pointerdown',()=>{ if(carState) carState.presenting=false; },{passive:true}); // défilement manuel : on arrête la présentation auto
   presentCar(0);
 }
-let interTick=null, interDur=0, interStart=0, interMode='wall', interEl=0, interPlaying=false;
+let interTick=null, interDur=0, interStart=0, interMode='wall', interEl=0, interPlaying=false, interTTS=false;
 function ttsDur(t){ return Math.max(4, Math.round(String(t||'').length/14)); }
 function startInterBar(dur, mode){
   stopInterBar();
@@ -872,6 +890,7 @@ function startInterBar(dur, mode){
   interTick=setInterval(interTickFn,250); interTickFn();
 }
 function interTickFn(){
+  if(!interPlaying) return; // pause : le curseur reste figé
   let el;
   if(audio.src && audio.duration){ // dès que le fichier donne sa durée réelle, on se cale dessus
     interMode='audio'; interDur=audio.duration;
@@ -891,16 +910,30 @@ function seekInter(v){
 }
 function setInterBtn(){ const b=$('ibtn'); if(!b) return; b.className=interPlaying?'pause':'play'; $('iicon').innerHTML=interPlaying?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>'; }
 function toggleInterPlay(){
+  if(!interState) return;
   interPlaying=!interPlaying; setInterBtn();
-  if(interMode==='audio' && audio.src){ if(interPlaying) audio.play().catch(()=>{}); else audio.pause(); }
-  else { interStart=Date.now()-interEl*1000; try{ if(interPlaying){ speechSynthesis.resume&&speechSynthesis.resume(); } else { speechSynthesis.pause&&speechSynthesis.pause(); } }catch(e){} }
+  if(!interPlaying){ // pause : le son est coupé, le curseur figé (voir interTickFn)
+    try{ if(audio.src) audio.pause(); }catch(e){}
+    try{ if(curUtt){ curUtt.onend=curUtt.onerror=null; } if(speechSynthesis.pause) speechSynthesis.pause(); }catch(e){}
+    return;
+  }
+  interStart=Date.now()-interEl*1000; // reprise : l'horloge repart du curseur
+  if(interTTS || !audio.src){
+    try{ if(curUtt){ curUtt.onend=curUtt.onerror=null; } speechSynthesis.cancel(); }catch(e){}
+    const n=interState.ep.nodes[interState.node];
+    if(n){ interTTS=true; speakNode(n.texte||'', ()=>onNodeEnded(n)); } // la synthèse ne se "reprend" pas : on la relance
+  } else {
+    const p=audio.play();
+    if(p&&p.catch) p.catch(()=>{ interTTS=true; const n=interState.ep.nodes[interState.node]; if(n){ if(curUtt){ curUtt.onend=curUtt.onerror=null; } speakNode(n.texte||'', ()=>onNodeEnded(n)); } });
+  }
 }
 /* Lecture d'un fichier audio avec filets de sécurité : si play() est refusé (autoplay bloqué) on retombe sur la synthèse vocale ; si aucune donnée n'arrive en 4 s (blob cassé) on considère la lecture terminée. Dans tous les cas, done() est appelé à la vraie fin (onended/onerror) ou au pire via le repli. */
 function playAudioSrc(u, fallbackText, done, onDur, onFallback){
+  interTTS=false;
   audio.src=u; audio.onended=done; audio.onerror=done;
   if(onDur) audio.onloadedmetadata=()=>onDur(audio.duration||0);
   let used=false;
-  audio.play().catch(()=>{ if(used) return; used=true; if(onFallback) onFallback(); speakNode(fallbackText||'', done); });
+  audio.play().catch(()=>{ if(used) return; used=true; interTTS=true; if(onFallback) onFallback(); speakNode(fallbackText||'', done); });
   setTimeout(()=>{ if(!used && audio.readyState===0 && !audio.ended){ used=true; done(); } }, 4000);
 }
 function playNodeAudio(n){
@@ -911,10 +944,11 @@ function playNodeAudio(n){
   if(n.audioUrl){ playAudioSrc(n.audioUrl, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); startInterBar(n.duree||0,'wall'); return; }
   if(n.audioFileId){ startInterBar(ep.duree||n.duree||0,'wall'); drive.mediaUrl(n.audioFileId).then(u=>{ playAudioSrc(u, n.texte||'', done, d=>startInterBar(d,'audio'), ()=>startInterBar(ttsDur(n.texte),'tts')); }).catch(()=>{ speakNode(n.texte||'', done); startInterBar(0,'tts'); }); return; }
   // démo : synthèse vocale ; on attend la vraie fin de la voix (onend) avant de passer à la suite
+  interTTS=true;
   speakNode(n.texte, done);
   startInterBar(ttsDur(n.texte),'tts');
 }
-function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} try{ audio.onended=null; audio.onerror=null; audio.pause(); audio.currentTime=0; }catch(e){} interPlaying=false; carState=null; stopInterBar(); show('s-serie'); }
+function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} try{ audio.onended=null; audio.onerror=null; audio.pause(); audio.currentTime=0; }catch(e){} interPlaying=false; carState=null; stopInterBar(); show(interFrom==='s-inter'||!interFrom?'s-home':interFrom); }
 
 /* ===================== MINUTEUR ===================== */
 const IH=44; let selH=1, selM=30, timerTarget=null, timerFromHome=false;
@@ -927,7 +961,7 @@ function buildTimer(){
     el.addEventListener('click',e=>{ const it=e.target.closest('.witem'); if(!it)return; const i=+it.dataset.i; el.scrollTo({top:i*IH,behavior:'smooth'}); set(i); mark(el,i); });
   });
 }
-function mark(el,i){ [...el.children].forEach((c,j)=>c.classList.toggle('sel',j===i)); }
+function mark(el,i){ [...el.children].forEach((c,j)=>c.classList.toggle('onsel',j===i)); }
 function openWheelFor(pid, fromHome){
   timerTarget=pid; timerFromHome=!!fromHome;
   const m=st(pid).timer||90; selH=Math.floor(m/60); selM=Math.round((m%60)/5)*5;
