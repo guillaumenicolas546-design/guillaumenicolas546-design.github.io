@@ -118,6 +118,17 @@ globalThis.__done = (async () => {
   closeInter();
   drive.ready = false;
 
+  // 4d. handleToken résilient : un échec de loadAppData (ex. scope appdata refusé -> Drive 403) ne doit pas empêcher loadSeries
+  const realLoadAppData = drive.loadAppData, realLoadSeries = drive.loadSeries, realSync = drive.syncAppData;
+  drive.loadAppData = async () => { throw new Error('Drive 403'); };
+  drive.loadSeries = async () => [{ id: 's-ok', titre: 'Série OK', categorie: 'aventure', age: 2, episodes: [] }];
+  drive.syncAppData = async () => {};
+  const ht = await handleToken({ access_token: 'tok-test' }, true);
+  ok('handleToken: loadAppData en échec mais loadSeries exécuté (séries Drive chargées)', ht === true && S.series.length === 1 && S.series[0].titre === 'Série OK');
+  ok('handleToken: l\'erreur appdata est consignée dans lastError', String(S.lastError || '').indexOf('loadAppData') === 0);
+  drive.loadAppData = realLoadAppData; drive.loadSeries = realLoadSeries; drive.syncAppData = realSync;
+  S.lastError = null; S.series = DEMO_SERIES; save(); renderCats(); renderCars(); drive.ready = false;
+
   // 5. lecteur linéaire (démo simulée)
   q('[data-testid="serie-back"]').click();
   tileOf('petites-betes').click();

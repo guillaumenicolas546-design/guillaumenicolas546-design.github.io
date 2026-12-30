@@ -216,7 +216,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.21</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.22</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -355,7 +355,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.21</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.22</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -457,7 +457,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.21'
+  APP_VERSION: '1.2.22'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -1181,7 +1181,7 @@ function renderFlaam(){
   $('flaam-links').innerHTML = DEMO
     ? '<span class="empty">En mode démo, aucun pack STUdio. En mode Drive, le lien vers le pack apparaît ici.</span>'
     : '<span class="empty">Liste des packs disponibles dans votre Drive...</span>';
-  if(drive.ready){ drive.findFlaamPacks().then(list=>{ $('flaam-links').innerHTML = list.length? list.map(f=>'<div class="card"><b>'+esc(f.name)+'</b><a style="color:var(--blue)" href="'+f.webViewLink+'" target="_blank">Ouvrir dans Google Drive</a></div>').join('') : '<span class="empty">Aucun pack trouvé.</span>'; }); }
+  if(drive.ready){ drive.findFlaamPacks().then(list=>{ $('flaam-links').innerHTML = list.length? list.map(f=>'<div class="card"><b>'+esc(f.name)+'</b><a style="color:var(--blue)" href="'+f.webViewLink+'" target="_blank">Ouvrir dans Google Drive</a></div>').join('') : '<span class="empty">Aucun pack trouvé.</span>'; }).catch(()=>{ $('flaam-links').innerHTML = '<span class="empty">Packs indisponibles (hors ligne ?).</span>'; }); }
 }
 
 /* ===================== DRIVE (mode connecté) ===================== */
@@ -1197,7 +1197,7 @@ const drive = {
   async api(path, opts){ const r=await fetch('https://www.googleapis.com/drive/v3/'+path, {...opts, headers:{...{Authorization:'Bearer '+this.token}, ...(opts&&opts.headers||{})}}); if(!r.ok) throw new Error('Drive '+r.status); return r.json(); },
   async findFolder(name, parent){ const q="name='"+name+"' and mimeType='application/vnd.google-apps.folder' and '"+parent+"' in parents and trashed=false"; const r=await this.api('files?q='+encodeURIComponent(q)+'&fields=files(id,name)'); return r.files[0]||null; },
   async listChildren(id){ const r=await this.api('files?q='+encodeURIComponent("'"+id+"' in parents and trashed=false")+'&pageSize=200&fields=files(id,name,mimeType,size,modifiedTime)'); return r.files||[]; },
-  async getJson(fileId){ const r=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media',{headers:{Authorization:'Bearer '+this.token}}); return r.json(); },
+  async getJson(fileId){ const r=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media',{headers:{Authorization:'Bearer '+this.token}}); if(!r.ok) throw new Error('Drive '+r.status); return r.json(); },
   async mediaUrl(fileId){ const r=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media',{headers:{Authorization:'Bearer '+this.token}}); if(!r.ok) throw new Error('Drive '+r.status); const b=await r.blob(); if(typeof FileReader==='undefined') return URL.createObjectURL(b); // repli hors navigateur (tests node)
     return await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result)); fr.onerror=()=>rej(fr.error||new Error('FileReader')); fr.readAsDataURL(b); }); }, // data: URL : ne passe JAMAIS par le service worker, même un ancien qui intercepte les blob:
   async findFlaamPacks(){ const r=await this.api('files?q='+encodeURIComponent("name contains 'Flaam' and trashed=false")+'&pageSize=20&fields=files(id,name,webViewLink)'); return r.files||[]; },
@@ -1290,12 +1290,16 @@ async function handleToken(r, silent){
   drive.token=r.access_token; drive.ready=true; S.needReconnect=false; S.lastAuthError=null;
   try{ const me=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+r.access_token}}).then(x=>x.json()); S.account=me.email||'compte Google'; }catch(e){ S.account='compte Google'; }
   save();
-  await drive.loadAppData(); migrateAvatars(); save();
+  try{ await drive.loadAppData(); }catch(e){ S.lastError='loadAppData: '+(e&&e.message||e); } // appdata en échec (scope 403, réseau) ne doit JAMAIS empêcher de charger les séries
+  try{ migrateAvatars(); }catch(e){}
+  save();
   const prevCount=(S.series||[]).length;
   try{
     S.series=await drive.loadSeries();
   }catch(e){
-    if(!silent) toast('Lecture du dossier Histoires interrompue.');
+    S.lastError='loadSeries: '+(e&&e.message||e);
+    if(!silent) toast('Lecture du dossier Histoires interrompue : '+(e&&e.message||e));
+    save(); renderCats(); renderCars(); renderSettingsScreens();
     return false; // on garde la bibliothèque en cache
   }
   // résout les couvertures d'épisodes manquantes
@@ -1342,7 +1346,18 @@ async function runDiag(){
     try{
       const f=await drive.findFolder(CONFIG.HISTOIRES_FOLDER,'root');
       L('dossier « '+CONFIG.HISTOIRES_FOLDER+' » : '+(f? 'trouvé (id '+f.id+')' : 'INTROUVABLE dans la racine Drive'));
-      if(f){ const kids=await drive.listChildren(f.id); L('enfants : '+kids.length+(kids.length?' -> '+kids.map(k=>k.name+(k.mimeType==='application/vnd.google-apps.folder'?'/':'')).join(', '):'')); }
+      if(f){ const kids=await drive.listChildren(f.id); L('enfants : '+kids.length+(kids.length?' -> '+kids.map(k=>k.name+(k.mimeType==='application/vnd.google-apps.folder'?'/':'')).join(', '):''));
+        try{ const app=await drive.api('files?q='+encodeURIComponent("'appdata' in parents and trashed=false")+'&fields=files(id,name)'); L('appdata : '+app.files.length+' fichier(s) '+(app.files.length?'-> '+app.files.map(x=>x.name).join(', '):'')); }catch(e){ L('appdata : ERREUR '+(e&&e.message||e)); }
+        try{
+          const sf=kids.find(k=>k.mimeType==='application/vnd.google-apps.folder');
+          if(sf){ const sk=await drive.listChildren(sf.id); const sj=sk.find(k=>k.name==='serie.json');
+            if(sj){ const j=await drive.getJson(sj.id); L('serie.json de « '+sf.name+' » lu : titre='+(j.titre||'?'));
+              const cov=sk.find(k=>/^cover\.(jpg|jpeg|png|webp)$/i.test(k.name));
+              if(cov){ const u=await drive.mediaUrl(cov.id); L('cover de « '+sf.name+' » : '+u.slice(0,24)+'... (len '+u.length+')'); }
+            } else L('serie.json : ABSENT dans « '+sf.name+' »');
+          }
+        }catch(e){ L('probe série : ERREUR '+(e&&e.message||e)); }
+      }
     }catch(e){ L('probe Drive : ERREUR '+(e&&e.message||e)); }
   } else L('probe Drive : ignorée (drive.ready=false)');
   window.__diag=out.join('\n');
