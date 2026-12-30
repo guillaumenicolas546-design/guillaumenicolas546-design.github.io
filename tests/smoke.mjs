@@ -53,6 +53,7 @@ const sandbox = {
   requestAnimationFrame(cb){ return setTimeout(cb, 16); }
 };
 sandbox.__html = html;
+sandbox.__manifest = fs.readFileSync(dir + '../manifest.webmanifest', 'utf8');
 sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
