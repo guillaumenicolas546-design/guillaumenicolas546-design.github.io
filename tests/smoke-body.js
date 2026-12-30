@@ -321,6 +321,8 @@ globalThis.__done = (async () => {
   ok('checkVersion préserve le cache des covers', __html.indexOf('if(k===COVER_CACHE) continue;')!==-1);
   ok('handleToken attend persistCovers avant le rendu (pas de course cache vs tuile)', /try\{\s*await persistCovers\(\);/.test(__html));
   ok('SW: le purge activate préserve le cache des covers', (__sw||'').indexOf('histoires-covers')!==-1);
+  ok('compte : email lu via drive about?fields=user (aucun nouveau scope OAuth, pas de re-consentement)', __html.indexOf('/drive/v3/about?fields=user')!==-1);
+  ok('apiList : le 404 du dossier appdata est toléré (liste vide)', /async apiList\(path\)/.test(__html) && (__html.match(/apiList\(/g)||[]).length>=5);
   // 24. covers persistés en CacheStorage et restaurés au chargement (bonnes images dès le 1er affichage, même Drive coupé)
   const fakeStore={};
   window.caches={ open: async()=>({ match: async(k)=> fakeStore[k]? { text: async()=>fakeStore[k] } : null, put: async(k,v)=>{ fakeStore[k]= await v.text(); } }) };

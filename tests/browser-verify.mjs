@@ -145,6 +145,7 @@ async function main(){
         'window.__gsi=[];window.google=window.google||{};google.accounts={oauth2:{initTokenClient:function(cfg){return{requestAccessToken:function(o){window.__gsi.push({prompt:o&&o.prompt,login_hint:o&&o.login_hint,init_hint:cfg&&cfg.login_hint});setTimeout(function(){cfg.callback({access_token:"fake-token",expires_in:3600});},20);}};}}};' });
     }
     if (url.pathname === '/oauth2/v3/userinfo') return json({ email: 'testeur@example.com', name: 'Testeur' });
+    if (url.pathname === '/drive/v3/about') return json({ user: { emailAddress: 'testeur@example.com', displayName: 'Testeur' } });
     if (url.pathname.startsWith('/upload/drive/v3/files')) return json({ id: 'UPLOAD_OK', name: 'profiles.json' });
     if (url.pathname.startsWith('/drive/v3/files/') && url.searchParams.get('alt') === 'media'){
       const id = url.pathname.split('/').pop();
@@ -229,6 +230,8 @@ async function main(){
   const gsi = await page.evaluate(() => window.__gsi || []);
   check('GIS: ' + gsi.length + ' appel(s), aucun avec prompt=consent (jamais de sélecteur de compte auto)', gsi.length > 0 && gsi.every(c => c.prompt !== 'consent'));
   check('GIS: appel silencieux avec login_hint du compte connu (testeur@example.com) dans initTokenClient et requestAccessToken', gsi.some(c => c.login_hint === 'testeur@example.com' && c.init_hint === 'testeur@example.com'));
+  const acct = await page.evaluate(() => (typeof S !== 'undefined') ? S.account : '?');
+  check('compte : email lu via Drive about?fields=user, S.account = ' + acct, acct === 'testeur@example.com');
 
   // covers persistées en CacheStorage après le chargement Drive, puis restaurées au rechargement même avec Drive coupé
   let cacheKeys = -1;
