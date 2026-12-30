@@ -212,10 +212,10 @@ async function main(){
   check('connexion silencieuse + série Drive affichée (tuile lya-et-meme)', tileOk);
   if (!tileOk){ finish(); return; }
 
-  const coverOk = await page.evaluate(() => {
-    const t = document.querySelector('[data-testid="tile-' + SERIE_LYA + '"] img');
+  const coverOk = await page.evaluate((id) => {
+    const t = document.querySelector('[data-testid="tile-' + id + '"] img');
     return !!t && t.complete && t.naturalWidth > 0;
-  });
+  }, SERIE_LYA);
   check('couverture de la série chargée (cover.jpg -> image décodée)', coverOk);
 
   await page.click('[data-testid="tile-' + SERIE_LYA + '"]');
