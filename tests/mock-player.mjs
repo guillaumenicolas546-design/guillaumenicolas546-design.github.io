@@ -86,8 +86,8 @@ class FakeAudio {
   constructor(){ this._src=''; this.currentTime=0; this.duration=0; this.readyState=0; this.ended=false; this.paused=true; this.playCalls=0; this.onended=null; this.onerror=null; this.onloadedmetadata=null; }
   get src(){ return this._src; }
   set src(v){ this._src=v; this.readyState=0; this.currentTime=0; this.duration=0; if(v){ setTimeout(()=>{ this.readyState=4; this.duration=90; if(this.onloadedmetadata) this.onloadedmetadata(); }, 5); } }
-  play(){ this.playCalls++; if(!this._src) return Promise.reject(new Error('no src')); this.paused=false; return Promise.resolve(); }
-  pause(){ this.paused=true; }
+  play(){ this.playCalls++; if(!this._src) return Promise.reject(new Error('no src')); this.paused=false; clearInterval(this._t); this._t=setInterval(()=>{ if(this.paused) return; if(this.duration>0){ this.currentTime=Math.min(this.duration, this.currentTime+0.25); if(this.currentTime>=this.duration){ this.ended=true; clearInterval(this._t); if(this.onended) this.onended(); } } },250); return Promise.resolve(); }
+  pause(){ this.paused=true; clearInterval(this._t); }
   removeAttribute(n){ if(n==='src') this._src=''; }
   setAttribute(n,v){ if(n==='src') this.src=v; }
   addEventListener(){} removeEventListener(){}
@@ -159,7 +159,7 @@ globalThis.__done = (async () => {
   await wait(400);
   R.push(['reprise après pause+seek : cur reste ≈10 (pas de rejeu depuis 0)', cur > 8 && cur < 14]);
   R.push(['reprise : audio.play() rappelé une fois (resume)', audio.playCalls === callsBefore + 1]);
-  R.push(['reprise : position audio conservée (currentTime=10)', Math.abs(audio.currentTime - 10) < 0.01]);
+  R.push(['reprise : position audio conservée (repart de ~10, pas de 0)', audio.currentTime >= 10 && audio.currentTime < 11]);
   return R;
 })();
 `;

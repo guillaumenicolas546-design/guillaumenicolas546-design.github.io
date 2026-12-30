@@ -35,7 +35,7 @@ const AUDIO_X = 'AUDIO_X';
 const FOLDER = 'application/vnd.google-apps.folder';
 
 const SERIE_DATA = { titre: 'Lya et même', categorie: 'aventure', age: 4, interactif: true, art: '🤖', gradient: ['#ffb4a2', '#ff9f6e'], resume: 'Une machine à merveilles dans le grenier.', couverture: 'cover.jpg' };
-const META_DATA = { label: 'S1:E1', titre: 'Le grenier magique', type: 'interactif', duree: 30, start: 's1', nodes: {
+const META_DATA = { label: 'S1:E1', titre: 'Le grenier magique', type: 'interactif', duree: 600, start: 's1', nodes: {
   s1: { texte: 'Dans le grenier, une grosse boîte ronronne. Que choisis-tu ?', audio: 'audio/x.mp3', choix: [ { label: 'Une cabane', to: 'fin', ic: '⭐' } ] },
   fin: { texte: 'FIN. La machine ronronne de bonheur.', audio: 'audio/x.mp3', choix: [] }
 } };
@@ -258,6 +258,12 @@ async function main(){
   let st = await page.evaluate(() => ({ v: +document.getElementById('pbar').value, t: document.getElementById('tcur').textContent, dur: audio.duration, src: !!audio.src }));
   check('lecture lancée : audio.src posé et durée lue (' + st.dur + ' s)', st.src && st.dur > 0);
   check('barre avance en lecture (tcur=' + st.t + ', pbar=' + st.v + ')', st.v > 0 && st.t !== '00:00');
+  const tot = await page.evaluate(() => ({ ttot: document.getElementById('ttot').textContent, max: +document.getElementById('pbar').max }));
+  check('durée de barre = durée réelle du mp3 (ttot=' + tot.ttot + ', max=' + tot.max + '), pas ep.duree=600', tot.ttot === '00:30' && tot.max === 30);
+  const hr = await page.evaluate(() => epLabelHR('S1:E1'));
+  check('libellé épisode lisible (S1:E1 -> ' + hr + ')', hr === 'Saison 1 épisode 1');
+  const labPos = await page.evaluate(() => getComputedStyle(document.querySelector('.tile .lab')).position);
+  check('tuile: le label est hors de l\'image (position=' + labPos + ')', labPos === 'static');
 
   await page.evaluate(() => seek(10));
   st = await page.evaluate(() => ({ t: document.getElementById('tcur').textContent, ct: audio.currentTime }));
@@ -305,8 +311,9 @@ async function main(){
   step('click #ibtn (evaluate)');
   await page.evaluate(() => document.getElementById('ibtn').click()); // clic via DOM : le bouton peut être sous le pouce du carrousel selon le viewport
   await page.waitForTimeout(1300);
-  const ib = await page.evaluate(() => ({ v: +document.getElementById('ibar').value, t: document.getElementById('itcur').textContent }));
+  const ib = await page.evaluate(() => ({ v: +document.getElementById('ibar').value, t: document.getElementById('itcur').textContent, tot: document.getElementById('ittot').textContent, max: +document.getElementById('ibar').max }));
   check('barre interactif avance (itcur=' + ib.t + ')', ib.v > 0 && ib.t !== '00:00');
+  check('barre interactif: durée réelle du mp3 (ittot=' + ib.tot + ', max=' + ib.max + '), pas ep.duree=600', ib.tot === '00:30' && ib.max === 30);
   await page.evaluate(() => seekInter(5));
   const it = await page.evaluate(() => document.getElementById('itcur').textContent);
   check('seekInter(5) -> itcur=00:05', it === '00:05');

@@ -232,6 +232,9 @@ globalThis.__done = (async () => {
   ok('demoPastilleForTitre: série Lya -> img:s-lya-machine', demoPastilleForTitre('Lya et la machine à merveilles') === 'img:s-lya-machine');
   ok('demoPastilleForTitre: insensible aux accents/espaces', demoPastilleForTitre('  lya ET la machine a merveilles ') === 'img:s-lya-machine');
   ok('demoPastilleForTitre: titre inconnu -> null', demoPastilleForTitre('Une histoire inconnue') === null);
+  // libellé d'épisode lisible + tuile avec texte hors image
+  ok('epLabelHR: S1:E1 -> Saison 1 épisode 1', epLabelHR('S1:E1')==='Saison 1 épisode 1' && epLabelHR('S2:E12')==='Saison 2 épisode 12' && epLabelHR('')==='' && epLabelHR('x')==='x');
+  ok('tuile: label sous l\'image (static), cov en bloc relatif', __html.indexOf('.tile .lab{position:static')>=0 && __html.indexOf('.tile .cov{position:relative')>=0);
   globalThis.AVATARS['s-lya-machine'] = 'data:image/jpeg;base64,LYA';
   ok('serieImgSrc: pastille embarquée prioritaire sur coverUrl', serieImgSrc({pastille:'img:s-lya-machine', coverUrl:'http://x/cover.jpg'}) === 'data:image/jpeg;base64,LYA');
   // 18. repli image cartoon par catégorie (histoires sans pastille ni cover)
