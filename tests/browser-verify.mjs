@@ -183,6 +183,11 @@ async function main(){
   });
   await page.reload({ waitUntil: 'load' });
 
+  // sélectionne un profil (écran s-home visible), puis attend la tuile rendue par la reconnexion silencieuse
+  await page.waitForSelector('#s-profils.on', { timeout: 15000 });
+  await page.click('[data-testid="prof-anelia"]');
+  await page.waitForSelector('#s-home.on', { timeout: 5000 });
+
   let tileOk = true;
   try { await page.waitForSelector('[data-testid="tile-' + SERIE_LYA + '"]', { timeout: 25000 }); }
   catch(e){
@@ -213,8 +218,6 @@ async function main(){
   });
   check('couverture de la série chargée (cover.jpg -> image décodée)', coverOk);
 
-  await page.click('[data-testid="prof-anelia"]');
-  await page.waitForSelector('#s-home.on', { timeout: 5000 });
   await page.click('[data-testid="tile-' + SERIE_LYA + '"]');
   await page.waitForSelector('#s-serie.on', { timeout: 5000 });
   check('ouverture de la série (écran s-serie)', true);
