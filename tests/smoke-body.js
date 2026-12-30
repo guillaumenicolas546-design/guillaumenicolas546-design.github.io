@@ -17,7 +17,10 @@ globalThis.__done = (async () => {
   ok('avInner gère le préfixe svg:', avInner({av:'svg:chien'})===AV.chien);
   ok('avatars objets/animaux proposés', Object.keys(AV).length >= 12);
   ok('transitions adoucies (scrIn .75s, fadeUp .85s, popIn .7s)', __html.indexOf('animation:scrIn .75s')!==-1 && __html.indexOf('fadeUp .85s')!==-1 && __html.indexOf('popIn .7s')!==-1);
-  ok('paysage supporté (media query orientation:landscape)', __html.indexOf('@media (orientation:landscape)')!==-1);
+  ok('paysage supporté (media query orientation:landscape + manifest any + déblocage orientation)', __html.indexOf('@media (orientation:landscape)')!==-1 && __manifest.indexOf('"orientation": "any"')!==-1 && __html.indexOf('orientation.unlock')!==-1);
+  ok('option FR/EN supprimée des réglages', __html.indexOf('seg-lang')===-1);
+  ok('pastille ronde par histoire sur les tuiles', qa('#car-series .tile .tpast').length === 3);
+  ok('pastilles des histoires des enfants = avatars Anélia/Méwen (champ pastille img:a10/img:a9)', S.series.find(s=>s.id==='lya-machine').pastille==='img:a10' && S.series.find(s=>s.id==='petites-betes').pastille==='img:a9' && S.series.find(s=>s.id==='dragon-noir').pastille==='img:a9' && typeof pastilleHTML==='function');
   ok('migration avatars rejouable après chargement Drive', (()=>{ S.profiles=[{id:'x',name:'Méwen',av:'cat'}]; migrateAvatars(); const r=S.profiles[0].av==='img:a9'; S.profiles=[{id:'anelia',name:'Anélia',age:7,av:'img:a10'},{id:'mewen',name:'Méwen',age:2,av:'img:a9'}]; renderProfils(); return r; })());
   ok('roues minuteur en snap (fluide)', __html.indexOf('scroll-snap-type:y mandatory')!==-1 && __html.indexOf('padding:66px 0')!==-1);
 
@@ -46,9 +49,13 @@ globalThis.__done = (async () => {
   // 4a. mode écoute simple (robot éteint) : l'histoire à choix s'ouvre comme une histoire normale
   tileOf('lya-machine').click();
   ok('écran série ouvert', q('#s-serie').classList.contains('on'));
+  ok('pastille ronde par épisode dans la liste', qa('#ep-list .eprow .eppast').length === 1);
+  ok('grande pastille de l\'histoire sur la page série', q('#serie-past').innerHTML.indexOf('spast') !== -1);
   q('[data-testid="ep-lya-machine-ep1"]').click();
   ok('mode simple: lecteur normal ouvert (pas l\'écran interactif)', q('#s-player').classList.contains('on') && !q('#s-inter').classList.contains('on'));
-  ok('mode simple: lecture auto démarrée sur le nœud s1', !!linState && linState.node === 's1' && playing === true);
+  ok('pas de démarrage auto : on attend le bouton play', playing === false && !!linState && linState.node === 's1');
+  q('[data-testid="bigbtn"]').click();
+  ok('bouton play démarre la lecture du nœud s1', playing === true);
   linDone(linState.ep.nodes[linState.node]); // simule la fin de la voix
   ok('mode simple: tirage au hasard avance le nœud', !!linState && linState.node !== 's1');
   q('[data-testid="player-close"]').click();
@@ -57,12 +64,16 @@ globalThis.__done = (async () => {
   // 4b. mode choix (robot allumé) : carrousel d'icônes images
   q('[data-testid="btn-inter"]').click();
   tileOf('lya-machine').click();
-  ok('mode choix: la tuile ouvre directement l\'écran interactif (pas de page intermédiaire)', q('#s-inter').classList.contains('on'));
+  ok('mode choix: même présentation, la tuile ouvre la page série', q('#s-serie').classList.contains('on'));
+  q('[data-testid="ep-lya-machine-ep1"]').click();
+  ok('mode choix: écran interactif ouvert sans démarrer', q('#s-inter').classList.contains('on') && interPlaying === false);
   ok('mode choix: texte masqué et non cliquable', q('#ptext').style.display === 'none' && !q('#ptext').onclick && !q('#scene').onclick);
   ok('texte du nœud s1', q('#ptext').textContent.includes('merveille'));
   ok('pas de case tirage au hasard', !q('#rand'));
-  ok('barre inter: bouton play/pause présent', !!q('[data-testid="inter-play"]'));
+  ok('barre inter: bouton play présent', !!q('[data-testid="inter-play"]'));
   ok('barre inter: progression réglable (ibar non disabled)', q('#ibar').disabled === false);
+  q('[data-testid="inter-play"]').click();
+  ok('bouton play démarre la lecture', interPlaying === true && q('#ibtn').className === 'pause');
   q('[data-testid="inter-play"]').click();
   ok('barre inter: pause -> classe play', q('#ibtn').className === 'play');
   seekInter(42);
@@ -86,7 +97,7 @@ globalThis.__done = (async () => {
   qa('#carrousel .chitem')[0].click(); // icône 0 centrée dans le shim -> valide le choix
   ok('choix cabane -> nœud a1', q('#ptext').textContent.includes('cabane'));
   q('[data-testid="inter-back"]').click();
-  ok('quitter -> retour à l\'écran d\'origine (accueil en entrée directe)', q('#s-home').classList.contains('on'));
+  ok('quitter -> retour à la page série', q('#s-serie').classList.contains('on'));
   q('[data-testid="btn-inter"]').click(); // retour mode écoute simple
 
   // 4c. câblage audio réel (chemin Drive audioFileId) : la fin du mp3 (onended) doit faire apparaître le carrousel
@@ -97,6 +108,8 @@ globalThis.__done = (async () => {
     f1: { texte: 'FIN cabane', choix: [] }, f2: { texte: 'FIN voiture', choix: [] } } };
   const sT = { id: 's-test', titre: 'Test', categorie: 'bricolo', age: 4, interactif: true, gradient: ['#123456', '#654321'], episodes: [epT] };
   openInter(sT, epT);
+  ok('pas de lecture auto à l\'ouverture (attente du play)', interPlaying === false && String(audio.src).indexOf('blob:') !== 0);
+  q('[data-testid="inter-play"]').click(); // lance le nœud -> charge le blob Drive
   await sleep(30);
   ok('chemin Drive: src blob posé et onended câblé', String(audio.src).indexOf('blob:fake-F1') === 0 && typeof audio.onended === 'function');
   audio.onended(); // simule la fin réelle du fichier mp3
@@ -194,6 +207,7 @@ globalThis.__done = (async () => {
   goHome('anelia');
   tileOf('lya-machine').click();
   q('[data-testid="ep-lya-machine-ep1"]').click();
+  q('[data-testid="bigbtn"]').click(); // démarre la lecture
   ok('mode simple: texte lu sans la phrase de question', !!lastTxt && lastTxt.indexOf('?') < 0);
   speechSynthesis.speak = oldSpeak;
   // 16. mode choix : la barre de lecture est visible dans l'écran interactif
