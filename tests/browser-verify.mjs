@@ -130,6 +130,7 @@ async function main(){
   // (vrai navigateur = cross-origin : preflight OPTIONS + en-têtes CORS obligatoires sur chaque reponse mockée)
   const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'authorization,content-type' };
   const apiCalls = [];
+  let driveBlocked = false; // test: simule Drive coupé pour prouver la restauration des covers depuis CacheStorage
   const mediaIds = [];
   await page.route('**/*', (route) => {
     const u = route.request().url();
@@ -154,6 +155,7 @@ async function main(){
       return json({ error: { message: 'fichier inconnu ' + id } }, 404);
     }
     if (url.pathname === '/drive/v3/files'){
+      if (driveBlocked) return json({ error: { message: 'Drive bloqué (test cache covers)' } }, 403);
       const q = url.searchParams.get('q') || '';
       apiCalls.push(decodeURIComponent(u));
       let files = [];
@@ -226,6 +228,32 @@ async function main(){
   const gsi = await page.evaluate(() => window.__gsi || []);
   check('GIS: ' + gsi.length + ' appel(s), aucun avec prompt=consent (jamais de sélecteur de compte auto)', gsi.length > 0 && gsi.every(c => c.prompt !== 'consent'));
   check('GIS: appel silencieux avec login_hint du compte connu (testeur@example.com) dans initTokenClient et requestAccessToken', gsi.some(c => c.login_hint === 'testeur@example.com' && c.init_hint === 'testeur@example.com'));
+
+  // covers persistées en CacheStorage après le chargement Drive, puis restaurées au rechargement même avec Drive coupé
+  const cacheKeys = await page.evaluate(async () => { try { const c = await caches.open('histoires-covers-v1'); return (await c.keys()).length; } catch(e) { return -1; } });
+  check('covers persistées en CacheStorage après chargement Drive (' + cacheKeys + ' entrées)', cacheKeys >= 3);
+  driveBlocked = true;
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#s-profils.on', { timeout: 15000 });
+  await click('[data-testid="prof-anelia"]');
+  await page.waitForSelector('#s-home.on', { timeout: 5000 });
+  let restoredOk = false;
+  try {
+    await page.waitForFunction((id) => {
+      const tile = document.querySelector('[data-testid="tile-' + id + '"]');
+      const cov = tile && tile.querySelector('.cov');
+      const bg = (cov && cov.style.backgroundImage) || '';
+      return /url\(["']?(data:image|https?:)/.test(bg);
+    }, SERIE_LYA, { timeout: 8000 });
+    restoredOk = true;
+  } catch(e) {}
+  check('rechargement avec Drive bloqué : cover de la tuile restaurée depuis CacheStorage dès l\'accueil (pas de repli cartoon)', restoredOk);
+  driveBlocked = false;
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#s-profils.on', { timeout: 15000 });
+  await click('[data-testid="prof-anelia"]');
+  await page.waitForSelector('#s-home.on', { timeout: 5000 });
+  await page.waitForSelector('[data-testid="tile-' + SERIE_LYA + '"]', { timeout: 25000 });
 
   // la tuile rend la cover en background-image d'un span .cov (pas une balise img) :
   // on extrait l'url (blob:) et on vérifie que l'image se décode vraiment

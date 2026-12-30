@@ -47,6 +47,7 @@ const sandbox = {
   fetch(){ return Promise.reject(new Error('hors ligne')); },
   Blob: class { constructor(parts){ this.parts = parts; } },
   FormData: class { constructor(){ this.m = {}; } append(k, v){ this.m[k] = v; } },
+  Response, Request, Headers, // Cache API (persistance des covers) disponible dans le bac à sable
   addEventListener(){},
   removeEventListener(){},
   scrollTo(){},

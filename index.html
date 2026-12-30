@@ -222,7 +222,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.26</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.27</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -362,7 +362,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.26</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.27</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -464,7 +464,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.26'
+  APP_VERSION: '1.2.27'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -514,6 +514,12 @@ const memStore = { v: null };
 function storeGet(){ try{ return localStorage.getItem(LS_KEY); }catch(e){ return memStore.v; } }
 function storeSet(v){ memStore.v = v; try{ localStorage.setItem(LS_KEY, v); }catch(e){} }
 function mediaMort(v){ return typeof v==='string' && (v.indexOf('blob:')===0 || v.indexOf('data:image/')===0 || v.indexOf('data:audio/')===0 || v.indexOf('data:video/')===0); } // blob: mort au rechargement ; data: média = trop gros pour localStorage, régénéré à chaque chargement Drive
+function mediaKeep(v){ return typeof v==='string' && (/^data:image\//.test(v) || /^https?:/.test(v)); } // cover auto-suffisant (data:image ou http) : persistable en CacheStorage, contrairement au blob:
+const COVER_CACHE='histoires-covers-v1';
+async function cacheGet(key){ try{ if(!window.caches) return null; const c=await caches.open(COVER_CACHE); const r=await c.match('cover/'+key); return r? await r.text() : null; }catch(e){ return null; } }
+async function cachePut(key,val){ try{ if(!window.caches) return; const c=await caches.open(COVER_CACHE); await c.put('cover/'+key, new Response(val)); }catch(e){} }
+async function persistCovers(){ const jobs=[]; (S.series||[]).forEach(s=>{ if(!s) return; if(mediaKeep(s.coverUrl)) jobs.push(cachePut('serie:'+s.id, s.coverUrl)); (s.saisons||[]).forEach(sa=>{ if(sa && mediaKeep(sa.coverUrl)) jobs.push(cachePut('saison:'+s.id+':'+(sa.dir||sa.num), sa.coverUrl)); }); (s.episodes||[]).forEach(e=>{ if(e && mediaKeep(e.coverUrl)) jobs.push(cachePut('ep:'+e.id, e.coverUrl)); }); }); await Promise.all(jobs); }
+async function restoreCovers(){ let changed=false; const jobs=[]; const grab=(obj,key)=>{ if(obj && (!obj.coverUrl || obj.coverUrl.indexOf('blob:')===0)){ jobs.push((async()=>{ const v=await cacheGet(key); if(mediaKeep(v)){ obj.coverUrl=v; changed=true; } })()); } }; (S.series||[]).forEach(s=>{ if(!s) return; grab(s,'serie:'+s.id); (s.saisons||[]).forEach(sa=>grab(sa,'saison:'+s.id+':'+(sa.dir||sa.num))); (s.episodes||[]).forEach(e=>grab(e,'ep:'+e.id)); }); await Promise.all(jobs); return changed; }
 let S;
 function load(){
   try{ const s = JSON.parse(storeGet()||'null'); if(s){ s.played=s.played||[];
@@ -585,6 +591,7 @@ function goHome(pid){
   S.profil=pid; S.mode='enfant'; document.body.classList.add('enfant');
   const p=profil(); $('bonjour').innerHTML='Bonjour '+esc(p.name)+'<span id="timerchip"></span>';
   renderCats(); renderCars(); renderTimerChip(); show('s-home');
+  if(!drive.ready) connectGoogle(true); // reconnexion silencieuse dès l'arrivée sur l'accueil (jamais de popup)
 }
 function renderProfils(){
   const rg='<svg viewBox="0 0 100 100" width="86"><path d="M20 65 a30 30 0 0 1 60 0" fill="none" stroke="url(#rg)" stroke-width="12"/><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff004c"/><stop offset=".25" stop-color="#ff8a00"/><stop offset=".5" stop-color="#ffee00"/><stop offset=".75" stop-color="#00d26a"/><stop offset="1" stop-color="#0095ff"/></linearGradient></defs><text x="50" y="62" text-anchor="middle" fill="#fff" font-size="15" font-weight="900" font-family="Arial">PARENT</text><text x="50" y="78" text-anchor="middle" fill="#fff" font-size="15" font-weight="900" font-family="Arial">ZONE</text></svg>';
@@ -1349,6 +1356,7 @@ async function handleToken(r, silent){
   }
   // résout les couvertures d'épisodes manquantes
   S.series.forEach(s=>s.episodes.forEach(ep=>{ if(!ep.coverUrl){ const sa=saisonOf(s, ep.saison); if(sa && sa.coverUrl) ep.coverUrl=sa.coverUrl; else if(s.coverUrl) ep.coverUrl=s.coverUrl; } })); // repli cover épisode : cover de sa saison d'abord, puis cover de la série
+  persistCovers().catch(()=>{}); // covers (data:image) stockés en CacheStorage : restaurables au prochain démarrage, même sans réseau
   save(); renderCats(); renderCars(); renderSettingsScreens();
   if(!silent){ toast('Connecté à Google Drive : '+S.series.length+' série(s) trouvée(s).'); show('s-reglages'); }
   else if(S.series.length!==prevCount){ toast('Bibliothèque mise à jour : '+S.series.length+' série(s).'); }
@@ -1360,11 +1368,10 @@ function isStandalone(){ try{ if(navigator.standalone===true) return true; retur
 function accountHint(){ return (S.account && String(S.account).indexOf('@')>0) ? String(S.account) : undefined; } // login_hint du compte connu : la reconnexion silencieuse ne montre JAMAIS le sélecteur de compte Google (même avec plusieurs comptes dans le navigateur)
 async function connectGoogle(silent){
   if(DEMO){ if(!silent) toast('Mode démo : renseignez CLIENT_ID dans index.html puis hébergez en HTTPS pour connecter Google Drive.'); return; }
-  if(silent && reconnecting) return; // pas deux reconnexions silencieuses en parallèle
+  if(silent){ if(reconnecting) return; reconnecting=true; } // garde posée AVANT tout await : jamais deux requêtes GIS en parallèle (sinon GIS affiche le sélecteur de compte)
   try{
     await loadGis();
     tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID, scope:CONFIG.SCOPES, callback:r=>handleToken(r, !!silent), login_hint: accountHint()});
-    if(silent) reconnecting=true;
     tokenClient.requestAccessToken({prompt: silent? '' : 'consent', login_hint: accountHint()}); // prompt:'' + login_hint -> 100% silencieux, aucun sélecteur de compte
   }catch(e){
     if(silent){ S.needReconnect=true; save(); renderSettingsScreens(); }
@@ -1436,7 +1443,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     }
     if(window.caches){
       const keys = await caches.keys();
-      for(const k of keys){ try{ await caches.delete(k); }catch(e){} }
+      for(const k of keys){ if(k===COVER_CACHE) continue; try{ await caches.delete(k); }catch(e){} } // le cache des covers survit au changement de version
     }
     location.replace(location.pathname + '?v=' + Date.now());
   }catch(e){ /* hors ligne ou fetch bloqué : on garde la version en cours */ }
@@ -1461,6 +1468,7 @@ try{
   renderProfils();
   renderCats(); renderCars();
   show('s-profils');
+  restoreCovers().then(ch=>{ if(ch){ save(); renderCats(); renderCars(); renderSettingsScreens(); } }).catch(()=>{}); // bonnes images dès le 1er affichage, restaurées depuis CacheStorage (pas depuis le réseau)
   connectGoogle(true); // reconnexion silencieuse SYSTÉMATIQUE à chaque ouverture (même sans compte enregistré localement) : la connexion Google se fait toute seule, sans jamais de popup automatique
   window.addEventListener('online', ()=>{ if(!drive.ready) connectGoogle(true); });
   if(typeof document.addEventListener==='function') document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && !drive.ready) connectGoogle(true); });

@@ -315,5 +315,20 @@ globalThis.__done = (async () => {
   drive.ready=false; accountRow();
   ok('accountRow: non connecté -> connexion manuelle (consentement, action du parent en zone PIN)', cgArg==='manuel');
   connectGoogle=origCG; tokenClient=null; S.needReconnect=false; drive.ready=false;
+  // 23. garde reconnexion posée AVANT tout await dans connectGoogle (jamais 2 requêtes GIS en parallèle -> jamais de sélecteur de compte x2 au démarrage)
+  ok('connectGoogle: reconnecting=true posé avant await loadGis', /if\(silent\)\{\s*if\(reconnecting\) return; reconnecting=true;/.test(__html));
+  ok('goHome: reconnexion silencieuse si Drive non prêt', __html.indexOf('if(!drive.ready) connectGoogle(true);')!==-1);
+  ok('checkVersion préserve le cache des covers', __html.indexOf('if(k===COVER_CACHE) continue;')!==-1);
+  // 24. covers persistés en CacheStorage et restaurés au chargement (bonnes images dès le 1er affichage, même Drive coupé)
+  const fakeStore={};
+  window.caches={ open: async()=>({ match: async(k)=> fakeStore[k]? { text: async()=>fakeStore[k] } : null, put: async(k,v)=>{ fakeStore[k]= await v.text(); } }) };
+  const origSeries2=S.series;
+  S.series=[{id:'s1', titre:'T', categorie:'aventure', coverUrl:'data:image/png;base64,AA', saisons:[{num:1, dir:'d1', coverUrl:'data:image/png;base64,BB'}], episodes:[{id:'e1', coverUrl:'data:image/png;base64,CC'}]}];
+  await persistCovers();
+  ok('persistCovers: covers série/saison/épisode stockées en CacheStorage', !!(fakeStore['cover/serie:s1']==='data:image/png;base64,AA' && fakeStore['cover/saison:s1:d1']==='data:image/png;base64,BB' && fakeStore['cover/ep:e1']==='data:image/png;base64,CC'));
+  S.series[0].coverUrl=null; S.series[0].saisons[0].coverUrl=null; S.series[0].episodes[0].coverUrl=null;
+  const ch2 = await restoreCovers();
+  ok('restoreCovers: covers restaurées depuis CacheStorage', ch2===true && S.series[0].coverUrl==='data:image/png;base64,AA' && S.series[0].saisons[0].coverUrl==='data:image/png;base64,BB' && S.series[0].episodes[0].coverUrl==='data:image/png;base64,CC');
+  delete window.caches; S.series=origSeries2;
   return R;
 })();
