@@ -223,5 +223,17 @@ globalThis.__done = (async () => {
   ok('demoPastilleForTitre: titre inconnu -> null', demoPastilleForTitre('Une histoire inconnue') === null);
   globalThis.AVATARS['s-lya-machine'] = 'data:image/jpeg;base64,LYA';
   ok('serieImgSrc: pastille embarquée prioritaire sur coverUrl', serieImgSrc({pastille:'img:s-lya-machine', coverUrl:'http://x/cover.jpg'}) === 'data:image/jpeg;base64,LYA');
+  // 18. repli image cartoon par catégorie (histoires sans pastille ni cover)
+  globalThis.AVATARS['s-cat-aventure'] = 'data:image/jpeg;base64,AV';
+  ok('serieImgSrc: repli catégorie quand ni pastille ni cover', serieImgSrc({categorie:'aventure'}) === 'data:image/jpeg;base64,AV');
+  ok('serieImgSrc: coverUrl prioritaire sur le repli catégorie', serieImgSrc({categorie:'aventure', coverUrl:'http://x/c.jpg'}) === 'http://x/c.jpg');
+  // 19. seek : le curseur de la barre de lecture fonctionne (avec audio, sans duree connue, sans audio)
+  audio.src='x'; audio.duration=200; audio.currentTime=0; total=0;
+  seek(50);
+  ok('seek audio: currentTime positionné même si total=0', audio.currentTime===50);
+  ok('seek: barre et temps affichés', q('#pbar').value==50 && q('#tcur').textContent==='00:50');
+  audio.removeAttribute('src'); audio.duration=0; total=0; seek(30);
+  ok('seek sans audio: curseur conservé (horloge murale)', cur===30 && q('#pbar').value==30);
+  seek(0); total=0;
   return R;
 })();
