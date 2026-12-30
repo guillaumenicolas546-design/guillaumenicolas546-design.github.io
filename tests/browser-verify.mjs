@@ -215,15 +215,34 @@ async function main(){
   check('connexion silencieuse + série Drive affichée (tuile lya-et-meme)', tileOk);
   if (!tileOk){ finish(); return; }
 
+  // la tuile rend la cover en background-image d'un span .cov (pas une balise img) :
+  // on extrait l'url (blob:) et on vérifie que l'image se décode vraiment
   let coverOk = false;
   try {
-    coverOk = await page.waitForFunction((id) => {
-      const t = document.querySelector('[data-testid="tile-' + id + '"] img');
-      return !!t && t.complete && t.naturalWidth > 0;
+    await page.waitForFunction((id) => {
+      const tile = document.querySelector('[data-testid="tile-' + id + '"]');
+      const cov = tile && tile.querySelector('.cov');
+      return !!(cov && cov.style.backgroundImage && cov.style.backgroundImage.includes('url('));
     }, SERIE_LYA, { timeout: 8000 });
-    coverOk = true;
+    const dec = await page.evaluate(async (id) => {
+      const tile = document.querySelector('[data-testid="tile-' + id + '"]');
+      const cov = tile && tile.querySelector('.cov');
+      const bg = (cov && cov.style.backgroundImage) || '';
+      const m = bg.match(/url\(["']?(.*?)["']?\)/);
+      if (!m || !m[1]) return 'pas de background-image';
+      const url = m[1];
+      return await new Promise((res) => {
+        const im = new Image();
+        im.onload = () => res('decode OK ' + im.naturalWidth + 'x' + im.naturalHeight + ' src=' + url.slice(0, 50));
+        im.onerror = () => res('ERREUR decode src=' + url.slice(0, 60));
+        im.src = url;
+        setTimeout(() => res('timeout decode src=' + url.slice(0, 60)), 5000);
+      });
+    }, SERIE_LYA);
+    console.log('DIAG cover-decode: ' + dec);
+    coverOk = /^decode OK/.test(String(dec));
   } catch(e) { coverOk = false; }
-  check('couverture de la série chargée (cover.jpg -> image décodée)', coverOk);
+  check('couverture de la série chargée (cover.jpg -> blob décodé)', coverOk);
 
   await click('[data-testid="tile-' + SERIE_LYA + '"]');
   await page.waitForSelector('#s-serie.on', { timeout: 5000 });
