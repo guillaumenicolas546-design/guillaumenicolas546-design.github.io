@@ -17,6 +17,7 @@ globalThis.__done = (async () => {
   ok('avInner gère le préfixe svg:', avInner({av:'svg:chien'})===AV.chien);
   ok('avatars objets/animaux proposés', Object.keys(AV).length >= 12);
   ok('transitions adoucies (scrIn .75s, fadeUp .85s, popIn .7s)', __html.indexOf('animation:scrIn .75s')!==-1 && __html.indexOf('fadeUp .85s')!==-1 && __html.indexOf('popIn .7s')!==-1);
+  ok('paysage supporté (media query orientation:landscape)', __html.indexOf('@media (orientation:landscape)')!==-1);
   ok('migration avatars rejouable après chargement Drive', (()=>{ S.profiles=[{id:'x',name:'Méwen',av:'cat'}]; migrateAvatars(); const r=S.profiles[0].av==='img:a9'; S.profiles=[{id:'anelia',name:'Anélia',age:7,av:'img:a10'},{id:'mewen',name:'Méwen',age:2,av:'img:a9'}]; renderProfils(); return r; })());
   ok('roues minuteur en snap (fluide)', __html.indexOf('scroll-snap-type:y mandatory')!==-1 && __html.indexOf('padding:66px 0')!==-1);
 
@@ -56,9 +57,8 @@ globalThis.__done = (async () => {
   // 4b. mode choix (robot allumé) : carrousel d'icônes images
   q('[data-testid="btn-inter"]').click();
   tileOf('lya-machine').click();
-  q('[data-testid="ep-lya-machine-ep1"]').click();
-  ok('mode choix: écran interactif ouvert', q('#s-inter').classList.contains('on'));
-  ok('texte/scène cliquables pour réécouter', typeof q('#ptext').onclick === 'function' && typeof q('#scene').onclick === 'function');
+  ok('mode choix: la tuile ouvre directement l\'écran interactif (pas de page intermédiaire)', q('#s-inter').classList.contains('on'));
+  ok('mode choix: texte masqué et non cliquable', q('#ptext').style.display === 'none' && !q('#ptext').onclick && !q('#scene').onclick);
   ok('texte du nœud s1', q('#ptext').textContent.includes('merveille'));
   ok('pas de case tirage au hasard', !q('#rand'));
   ok('barre inter: bouton play/pause présent', !!q('[data-testid="inter-play"]'));
@@ -69,6 +69,13 @@ globalThis.__done = (async () => {
   ok('barre inter: seek affiche 00:42', q('#itcur').textContent === '00:42');
   q('[data-testid="inter-play"]').click();
   ok('barre inter: reprise -> classe pause', q('#ibtn').className === 'pause');
+  q('[data-testid="inter-play"]').click(); // pause
+  const c1 = q('#itcur').textContent;
+  await sleep(700);
+  ok('barre inter: pause fige le curseur', q('#itcur').textContent === c1);
+  q('[data-testid="inter-play"]').click(); // reprise
+  await sleep(1200);
+  ok('barre inter: reprise relance le curseur', q('#itcur').textContent !== c1);
   ok('déblocage audio dans le geste (unlockAudio)', typeof unlockAudio === 'function');
   ok('durée estimée pour la synthèse vocale (ttsDur)', ttsDur('bonjour') >= 4);
   onNodeEnded(interState.ep.nodes[interState.node]); // simule la fin de la voix
@@ -79,7 +86,7 @@ globalThis.__done = (async () => {
   qa('#carrousel .chitem')[0].click(); // icône 0 centrée dans le shim -> valide le choix
   ok('choix cabane -> nœud a1', q('#ptext').textContent.includes('cabane'));
   q('[data-testid="inter-back"]').click();
-  ok('retour à l\'écran série', q('#s-serie').classList.contains('on'));
+  ok('quitter -> retour à l\'écran d\'origine (accueil en entrée directe)', q('#s-home').classList.contains('on'));
   q('[data-testid="btn-inter"]').click(); // retour mode écoute simple
 
   // 4c. câblage audio réel (chemin Drive audioFileId) : la fin du mp3 (onended) doit faire apparaître le carrousel
@@ -139,6 +146,7 @@ globalThis.__done = (async () => {
   ok('écran roue du minuteur', q('#s-timer').classList.contains('on'));
   qa('#wh .witem').find(w => w.dataset.i === '2').click();
   qa('#wm .witem').find(w => w.dataset.i === '3').click();
+  ok('roue: item du milieu marqué onsel, plus de pastille selpill ni de .witem.sel', qa('#wh .witem')[2].classList.contains('onsel') && __html.indexOf('selpill') === -1 && __html.indexOf('.witem.sel') === -1);
   q('[data-testid="timer-start"]').click();
   ok('retour écran minuteur après démarrage', q('#s-minuteur').classList.contains('on'));
   ok('pastille Anélia = 2h 15min', q('[data-testid="tp-anelia"]').textContent.includes('2h 15min'));
