@@ -187,6 +187,13 @@ body{padding:0;}
 .fld span{font-size:13px;font-weight:800;color:var(--muted);}
 .fld input{background:var(--card);border:2px solid #3a3a5c;border-radius:12px;padding:12px 14px;color:#fff;font-size:16px;font-family:inherit;}
 .savebtn{width:100%;background:var(--green);color:#10231a;border:none;border-radius:16px;padding:14px;font-size:16px;font-weight:900;cursor:pointer;margin-top:6px;}
+.past{border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center;flex:0 0 auto;}
+.past img{width:100%;height:100%;object-fit:cover;display:block;}
+.tpast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:64px;height:64px;box-shadow:0 4px 12px rgba(0,0,0,.45);}
+.spast{width:76px;height:76px;}
+.eppast{width:46px;height:46px;}
+.seriehead{display:flex;gap:14px;align-items:center;margin:14px 0 16px;}
+.seriehead .infocard{flex:1;margin:0;}
 .eprow{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #33335a;}
 .eprow .tx{flex:1;}.eprow .tx b{display:block;font-size:15px;}.eprow .tx span{color:var(--muted);font-size:12px;}
 .epbtn{width:44px;height:44px;border-radius:50%;background:var(--green);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 44px;}
@@ -208,7 +215,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.8</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.9</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -248,7 +255,7 @@ body.nuit #phone{filter:brightness(.75);}
       <h1 style="margin:0;font-size:20px;" id="serie-titre"></h1>
       <span style="width:40px"></span>
     </div>
-    <div class="infocard" id="serie-resume"></div>
+    <div class="seriehead"><span id="serie-past"></span><div class="infocard" id="serie-resume"></div></div>
     <div id="ep-list"></div>
   </section>
 
@@ -325,9 +332,6 @@ body.nuit #phone{filter:brightness(.75);}
     <h2 style="margin-top:10px;">Profils</h2>
     <div id="profils-rows"></div>
     <h2>Configuration</h2>
-    <div class="set"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18-3-4-3-14.5 0-18z"/></svg></span>
-      <span class="tx"><b>Langue principale zone parent</b></span>
-      <span class="seg" id="seg-lang"><button class="on">FR</button><button>EN</button></span></div>
     <div class="set" data-testid="set-antizap" onclick="show('s-antizap')"><span class="ic" style="background:#3ddc5a;"><svg viewBox="0 0 24 24" fill="#fff"><rect x="6" y="3" width="12" height="18" rx="3"/><rect x="9" y="6" width="6" height="1.6" fill="#3ddc5a"/><rect x="9" y="10" width="6" height="1.6" fill="#3ddc5a"/><rect x="9" y="14" width="4" height="1.6" fill="#3ddc5a"/></svg></span>
       <span class="tx"><b>Anti-zapping</b><span>Limitez la navigation pour votre enfant</span></span><span class="chev">›</span></div>
     <div class="set" data-testid="set-minuteur" onclick="show('s-minuteur')"><span class="ic" style="background:#ff8a00;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 8v4l3 2"/><path d="M9 2h6"/></svg></span>
@@ -348,7 +352,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.8</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.9</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -441,7 +445,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.8'
+  APP_VERSION: '1.2.9'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -480,9 +484,9 @@ const LYA_NODES = {
  fin2:{texte:"Le soleil se couche sur Varades. Lya et Méwen rentrent à la maison pour le dîner, le cœur gros de bonheur. Dans le grenier, la machine ronronne : « À demain, les bricoleurs ! » FIN.", audio:null, choix:[{label:"Rejouer l'histoire",to:'s1',ic:'choix/rejouer.jpg'}]}
 };
 const DEMO_SERIES = [
- {id:'lya-machine', titre:"Lya et la machine à merveilles", categorie:'bricolo', age:4, interactif:true, art:'🤖', gradient:['#ffb4a2','#ff9f6e'], resume:"Dans le grenier de Varades, Lya trouve une boîte à trois boutons : cabane, voiture, robot. Chaque appui fabrique une merveille.", episodes:[{id:'lya-machine-ep1', label:'S1:E1', titre:'La machine à merveilles', type:'interactif', duree:300, start:'s1', nodes:LYA_NODES}]},
- {id:'petites-betes', titre:'Les petites bêtes du jardin', categorie:'animaux', age:2, interactif:false, art:'🐞', gradient:['#a8e063','#56ab2f'], resume:"Une promenade dans le jardin de Varades à la rencontre des petites bêtes.", episodes:[{id:'betes-ep1', label:'S1:E1', titre:'La coccinelle perdue', type:'lineaire', duree:180, texte:"Dans le jardin de Varades, une petite coccinelle rouge cherche sa maison. Elle traverse les pâquerettes, sous les arrosoirs, et trouve enfin sa feuille préférée pour dormir. Bonne nuit la coccinelle !"}]},
- {id:'dragon-noir', titre:'Le dragon qui a peur du noir', categorie:'calme', age:2, interactif:false, art:'🐉', gradient:['#c3aed6','#8e9aaf'], resume:"Un petit dragon qui a peur du noir, et une veilleuse magique. Histoire douce pour le coucher.", episodes:[{id:'dragon-ep1', label:'S1:E1', titre:'La veilleuse magique', type:'lineaire', duree:240, texte:"Dans sa grotte, le petit dragon tremble quand la nuit tombe. Heureusement, sa veilleuse magique dessine des étoiles au plafond. Un, deux, trois... le dragon s'endort en comptant les étoiles. Dors bien, petit dragon."}]}
+ {id:'lya-machine', titre:"Lya et la machine à merveilles", categorie:'bricolo', age:4, interactif:true, art:'🤖', gradient:['#ffb4a2','#ff9f6e'], pastille:'img:a10', resume:"Dans le grenier de Varades, Lya trouve une boîte à trois boutons : cabane, voiture, robot. Chaque appui fabrique une merveille.", episodes:[{id:'lya-machine-ep1', label:'S1:E1', titre:'La machine à merveilles', type:'interactif', duree:300, start:'s1', nodes:LYA_NODES}]},
+ {id:'petites-betes', titre:'Les petites bêtes du jardin', categorie:'animaux', age:2, interactif:false, art:'🐞', gradient:['#a8e063','#56ab2f'], pastille:'img:a9', resume:"Une promenade dans le jardin de Varades à la rencontre des petites bêtes.", episodes:[{id:'betes-ep1', label:'S1:E1', titre:'La coccinelle perdue', type:'lineaire', duree:180, texte:"Dans le jardin de Varades, une petite coccinelle rouge cherche sa maison. Elle traverse les pâquerettes, sous les arrosoirs, et trouve enfin sa feuille préférée pour dormir. Bonne nuit la coccinelle !"}]},
+ {id:'dragon-noir', titre:'Le dragon qui a peur du noir', categorie:'calme', age:2, interactif:false, art:'🐉', gradient:['#c3aed6','#8e9aaf'], pastille:'img:a9', resume:"Un petit dragon qui a peur du noir, et une veilleuse magique. Histoire douce pour le coucher.", episodes:[{id:'dragon-ep1', label:'S1:E1', titre:'La veilleuse magique', type:'lineaire', duree:240, texte:"Dans sa grotte, le petit dragon tremble quand la nuit tombe. Heureusement, sa veilleuse magique dessine des étoiles au plafond. Un, deux, trois... le dragon s'endort en comptant les étoiles. Dors bien, petit dragon."}]}
 ];
 
 /* ===================== ÉTAT ===================== */
@@ -512,6 +516,8 @@ function profil(){ return S.profiles.find(p=>p.id===S.profil) || S.profiles[0]; 
 const $=id=>document.getElementById(id);
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2400); }
 window.addEventListener('error', e=>{ try{ toast('Erreur: '+((e&&e.message)||(e&&e.type)||'inconnue')); }catch(_){} });
+// déverrouille l'orientation si une ancienne install PWA l'avait verrouillée en portrait
+window.addEventListener('pointerdown', ()=>{ try{ if(typeof screen!=='undefined' && screen.orientation && screen.orientation.unlock) screen.orientation.unlock().catch(()=>{}); }catch(e){} }, {once:true});
 function fmt(s){ s=Math.max(0,Math.round(s)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 function fmtTimer(m){ m=Math.round(m); const h=Math.floor(m/60), mm=m%60; return (h?h+'h ':'')+String(mm).padStart(2,'0')+'min 00s'; }
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -642,6 +648,15 @@ function renderCats(){
   $('cats').innerHTML=CATS.map(c=>'<button class="cat '+(c.id===S.cat?'on':'')+'" data-testid="cat-'+c.id+'" data-cat="'+c.id+'"><span class="ci">'+c.ic+'</span>'+c.label+'</button>').join('');
   document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{ S.cat=b.dataset.cat; save(); renderCats(); renderCars(); });
 }
+function pastilleHTML(s, cls, artSize){ // pastille ronde façon avatar : image (pastille img:xxx / URL / cover) sinon dégradé + pictogramme
+  const g=s.gradient||['#4d8dff','#262640'];
+  const art=s.art||CAT_ART[s.categorie]||'⭐';
+  let img='';
+  if(s.pastille && s.pastille.indexOf('img:')===0 && typeof AVATARS!=='undefined' && AVATARS[s.pastille.slice(4)]) img='<img src="'+AVATARS[s.pastille.slice(4)]+'" alt="">';
+  else if(s.pastille && /^(https?:|data:)/.test(s.pastille)) img='<img src="'+s.pastille+'" alt="">';
+  else if(s.coverUrl) img='<img src="'+s.coverUrl+'" alt="">';
+  return '<span class="'+cls+' past"'+(img?'':' style="background:linear-gradient(135deg,'+g[0]+','+g[1]+')"')+'>'+(img||'<span style="font-size:'+(artSize||30)+'px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))">'+art+'</span>')+'</span>';
+}
 function coverHTML(s, cls){
   if(s.coverUrl) return '<span class="cov" style="background-image:url('+s.coverUrl+')"></span>';
   const g = s.gradient || ['#4d8dff','#262640'];
@@ -651,6 +666,7 @@ function coverHTML(s, cls){
 function tileHTML(s){
   return '<button class="tile '+(s.interactif?'interactive':'')+'" data-testid="tile-'+s.id+'" data-serie="'+s.id+'">'
     + coverHTML(s)
+    + pastilleHTML(s,'tpast',34)
     + '<span class="badge heart '+(S.favs.includes(s.id)?'on':'')+'" data-fav="'+s.id+'">♥</span>'
     + '<span class="badge ok '+((S.dl.includes(s.id)||allPlayed(s))?'on':'')+'" title="'+(S.dl.includes(s.id)?'téléchargé':'déjà écouté')+'">✓</span>'
     + (s.interactif?'<span class="badge int">à choix</span>':'')
@@ -661,11 +677,7 @@ function renderCars(){
   $('car-fav').innerHTML=f.filter(s=>S.favs.includes(s.id)).map(s=>tileHTML(s)).join('')||'<span class="empty">Aucun favori pour l\'instant.</span>';
   $('car-series').innerHTML=f.map(s=>tileHTML(s).replace('class="tile ','class="tile big ')).join('')||'<span class="empty">Aucune histoire de cette catégorie pour cet âge.</span>';
   $('car-soir').innerHTML=f.filter(s=>s.categorie==='calme'||!s.interactif).map(s=>tileHTML(s)).join('')||'<span class="empty">Rien de doux ici pour l\'instant.</span>';
-  document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{
-    const s=S.series.find(x=>x.id===t.dataset.serie);
-    if(S.inter && s && s.interactif && s.episodes && s.episodes.length===1){ openEpisode(s, s.episodes[0].id); return; } // mode choix : on entre directement dans l'histoire, sans page intermédiaire
-    openSerie(t.dataset.serie);
-  });
+  document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openSerie(t.dataset.serie)); // même présentation en mode choix et en mode simple
   document.querySelectorAll('.badge.heart').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.fav; const i=S.favs.indexOf(id); if(i>=0)S.favs.splice(i,1); else S.favs.push(id); save(); renderCars(); });
 }
 function toggleInter(){ S.inter=!S.inter; save(); document.body.classList.toggle('inter',S.inter); $('btn-inter').classList.toggle('inter-on',S.inter); renderCars(); }
@@ -676,10 +688,11 @@ function openSerie(id){
   curSerie = S.series.find(s=>s.id===id);
   if(!curSerie) return;
   $('serie-titre').textContent=curSerie.titre;
+  $('serie-past').innerHTML=pastilleHTML(curSerie,'spast',38);
   $('serie-resume').textContent=(curSerie.resume||'')+' — Catégorie '+ (CAT_LABEL[curSerie.categorie]||curSerie.categorie) +', dès '+curSerie.age+' ans'+(curSerie.interactif?' — histoire à choix':'');
   $('ep-list').innerHTML=curSerie.episodes.map(ep=>{
     const dl = S.dl.includes(curSerie.id);
-    return '<div class="eprow"><span class="tx"><b>'+esc(ep.label+' — '+ep.titre)+'</b><span>'+(ep.type==='interactif'?'histoire à choix':'durée '+fmt(ep.duree||0))+(dl?' — téléchargé':'')+(S.played.includes(ep.id)?' — écouté ✓':'')+'</span></span>'
+    return '<div class="eprow">'+pastilleHTML(ep.pastille?Object.assign({},curSerie,{pastille:ep.pastille}):curSerie,'eppast',20)+'<span class="tx"><b>'+esc(ep.label+' — '+ep.titre)+'</b><span>'+(ep.type==='interactif'?'histoire à choix':'durée '+fmt(ep.duree||0))+(dl?' — téléchargé':'')+(S.played.includes(ep.id)?' — écouté ✓':'')+'</span></span>'
       +'<button class="epbtn" data-testid="ep-'+ep.id+'" data-ep="'+ep.id+'" title="Lire"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></button></div>';
   }).join('');
   document.querySelectorAll('.epbtn').forEach(b=>b.onclick=()=>openEpisode(curSerie, b.dataset.ep));
@@ -689,7 +702,7 @@ function renderSearch(q){
   q=(q||'').toLowerCase();
   const all=[]; S.series.forEach(s=>s.episodes.forEach(ep=>all.push({s,ep})));
   const f=all.filter(x=>!q || (x.s.titre+' '+x.ep.titre).toLowerCase().includes(q));
-  $('srch-results').innerHTML=f.length? f.map(x=>'<div class="eprow"><span class="tx"><b>'+esc(x.s.titre)+' — '+esc(x.ep.titre)+'</b><span>'+esc(x.ep.label)+'</span></span><button class="epbtn" data-ep="'+x.ep.id+'" data-serie="'+x.s.id+'"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></button></div>').join('') : '<span class="empty">Aucun résultat.</span>';
+  $('srch-results').innerHTML=f.length? f.map(x=>'<div class="eprow">'+pastilleHTML(x.s,'eppast',20)+'<span class="tx"><b>'+esc(x.s.titre)+' — '+esc(x.ep.titre)+'</b><span>'+esc(x.ep.label)+'</span></span><button class="epbtn" data-ep="'+x.ep.id+'" data-serie="'+x.s.id+'"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></button></div>').join('') : '<span class="empty">Aucun résultat.</span>';
   document.querySelectorAll('#srch-results .epbtn').forEach(b=>b.onclick=()=>openEpisode(S.series.find(s=>s.id===b.dataset.serie), b.dataset.ep));
 }
 
@@ -719,7 +732,7 @@ function openEpisode(serie, epId){
   total=ep.duree||0; cur=0; $('ttot').textContent=fmt(total); $('tcur').textContent='00:00'; $('pbar').max=total||100; $('pbar').value=0;
   setPlay(false);
   show('s-player');
-  if(ep.type==='interactif'){ linState={serie,ep,node:ep.start||'s1'}; setPlay(true); } // mode écoute simple : histoire à choix aplatie, choix tirés au hasard
+  if(ep.type==='interactif'){ linState={serie,ep,node:ep.start||'s1'}; } // mode écoute simple : histoire à choix aplatie, lancée seulement au bouton play
   else { linState=null; loadEpisodeAudio(ep, serie); }
 }
 function loadEpisodeAudio(ep, serie){
@@ -774,11 +787,11 @@ let curUtt=null;
 function speakNode(txt, onend){ if(!('speechSynthesis' in window)){ if(onend) setTimeout(onend, 50); return; } try{ const u=new SpeechSynthesisUtterance(txt); u.lang='fr-FR'; if(onend){ u.onend=onend; u.onerror=onend; } curUtt=u; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){ if(onend) setTimeout(onend, 50); } }
 
 /* ===================== LECTEUR INTERACTIF ===================== */
-let interState=null, interFrom='s-home';
+let interState=null, interFrom='s-home', interWaitPlay=false;
 function openInter(serie, ep){
   const cur=document.querySelector('.screen.on'); interFrom=cur?cur.id:'s-home';
   interState={serie,ep,node:ep.start||'s1'};
-  carState=null;
+  carState=null; interWaitPlay=true; // pas de démarrage auto : bouton play requis
   show('s-inter');
   renderNode();
 }
@@ -794,9 +807,15 @@ function renderNode(){
   if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
   $('inter-bar').style.display='';
   $('choix').style.display='block';
-  $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>';
-  interPlaying=true; setInterBtn();
-  playNodeAudio(n);
+  if(interWaitPlay){ // épisode choisi : on attend le bouton play
+    $('choix').innerHTML='<div class="empty">Appuie sur ▶ pour écouter l\'histoire…</div>';
+    interPlaying=false; setInterBtn();
+    startInterBar(interState.ep.duree||n.duree||ttsDur(n.texte),'wall');
+  } else {
+    $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>';
+    interPlaying=true; setInterBtn();
+    playNodeAudio(n);
+  }
 }
 function onNodeEnded(n){
   if(!interState || n._ended) return;
@@ -861,7 +880,7 @@ function revealChoices(n){
     else b.innerHTML='<span style="font-size:46px">⭐</span>';
     b.onclick=()=>{
       if(!carState || !carState.car.isConnected) return;
-      if(i===centerIndex()){ const to=ch.to; carState=null; interState.node=to; renderNode(); }
+      if(i===centerIndex()){ const to=ch.to; carState=null; interWaitPlay=false; interState.node=to; renderNode(); }
       else scrollCarTo(i);
     };
     car.appendChild(b);
@@ -911,6 +930,7 @@ function seekInter(v){
 function setInterBtn(){ const b=$('ibtn'); if(!b) return; b.className=interPlaying?'pause':'play'; $('iicon').innerHTML=interPlaying?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>'; }
 function toggleInterPlay(){
   if(!interState) return;
+  if(interWaitPlay){ interWaitPlay=false; interPlaying=true; setInterBtn(); const n0=interState.ep.nodes[interState.node]; if(n0) playNodeAudio(n0); return; } // premier appui sur play : on lance le nœud
   interPlaying=!interPlaying; setInterBtn();
   if(!interPlaying){ // pause : le son est coupé, le curseur figé (voir interTickFn)
     try{ if(audio.src) audio.pause(); }catch(e){}
@@ -1023,7 +1043,7 @@ function renderSettingsScreens(){
   // flaam
   renderFlaam();
   // langue
-  document.querySelectorAll('#seg-lang button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#seg-lang button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); S.lang=b.textContent; save(); });
+
   // compte
   $('compte-label').textContent = S.account? S.account : 'Se connecter avec Google';
   $('compte-sub').textContent = S.account? 'Connecté — Histoires depuis votre Drive' : (DEMO? 'Mode démo (renseignez CLIENT_ID dans index.html)' : 'Histoires depuis votre Drive');
