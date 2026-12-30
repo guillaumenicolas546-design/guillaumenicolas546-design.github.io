@@ -216,7 +216,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.12</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.13</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -353,7 +353,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.12</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.13</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -446,7 +446,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.12'
+  APP_VERSION: '1.2.13'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -497,7 +497,11 @@ function storeGet(){ try{ return localStorage.getItem(LS_KEY); }catch(e){ return
 function storeSet(v){ memStore.v = v; try{ localStorage.setItem(LS_KEY, v); }catch(e){} }
 let S;
 function load(){
-  try{ const s = JSON.parse(storeGet()||'null'); if(s){ s.played=s.played||[]; return s; } }catch(e){}
+  try{ const s = JSON.parse(storeGet()||'null'); if(s){ s.played=s.played||[];
+    // les blob: de l'ancien chargement sont morts : on les purge pour retomber sur pastille image embarquée / cartoon de catégorie
+    (s.series||[]).forEach(x=>{ if(x && typeof x.coverUrl==='string' && x.coverUrl.indexOf('blob:')===0) x.coverUrl=null; (x.episodes||[]).forEach(e=>{ if(e && typeof e.coverUrl==='string' && e.coverUrl.indexOf('blob:')===0) e.coverUrl=null; }); });
+    Object.keys(s.voices||{}).forEach(k=>{ if(String(s.voices[k]).indexOf('blob:')===0) delete s.voices[k]; });
+    return s; } }catch(e){}
   const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null};
   if(!s.profiles.length){
     s.profiles=[{id:'anelia',name:'Anélia',age:7,av:'cat'},{id:'mewen',name:'Méwen',age:2,av:'robot'}];
@@ -803,8 +807,18 @@ function setPlay(p){
   clearInterval(tick); clearInterval(simTick); clearInterval(linTick);
   if(p){
     if(linState){ playLinNode(); startTimerCountdown(); return; }
-    if(audio.src){ audio.play().catch(()=>{}); wallStart=Date.now(); tick=setInterval(()=>{ if(audio.duration && !total){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); } cur=audio.currentTime||0; $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(audio.ended||(total>0&&cur>=total)){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },250); }
-    else { wallStart=Date.now(); simTick=setInterval(()=>{ cur=Math.min(total||Infinity,(Date.now()-wallStart)/1000); $('pbar').value=cur; $('tcur').textContent=fmt(cur); if(total>0&&cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } },250); speakNode(curEp.ep.texte||''); }
+    wallStart=Date.now()-cur*1000;
+    if(audio.src){
+      const pr=audio.play(); if(pr&&pr.catch) pr.catch(()=>{ if(playing && audio.src){ audio.removeAttribute('src'); speakNode(curEp&&curEp.ep.texte||'', ()=>{ if(playing){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } }); } });
+    } else {
+      speakNode(curEp&&curEp.ep.texte||'', ()=>{ if(playing){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } });
+    }
+    tick=setInterval(()=>{
+      if(audio.src && audio.duration && audio.duration!==total){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); } // vraie durée du mp3
+      cur = audio.src? (audio.currentTime||0) : Math.min(total||Infinity,(Date.now()-wallStart)/1000);
+      $('pbar').value=cur; $('tcur').textContent=fmt(cur);
+      if(audio.ended || (total>0 && cur>=total)){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); }
+    },250);
     startTimerCountdown();
   } else { if(audio.src) audio.pause(); try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} stopTimerCountdown(); }
 }
@@ -817,7 +831,7 @@ let linState=null, linTick=null;
 function startLinBar(){ clearInterval(linTick); wallStart=Date.now()-cur*1000; linTick=setInterval(()=>{ cur=Math.min(total||Infinity,(Date.now()-wallStart)/1000); $('pbar').value=cur; $('tcur').textContent=fmt(cur); },250); }
 function linDone(n){
   if(!linState || !playing) return;
-  if(/FIN\b/.test(n.texte||'')) markPlayed(linState.ep.id);
+  if(/FIN\b/.test(n.texte||'')){ markPlayed(linState.ep.id); setPlay(false); return; } // FIN : on s'arrête, pas de boucle auto
   const ch=(n.choix&&n.choix.length)?(n.choix.length>1?n.choix[Math.floor(Math.random()*n.choix.length)]:n.choix[0]):null;
   if(ch && linState.ep.nodes[ch.to]){ linState.node=ch.to; playLinNode(); } else setPlay(false);
 }
