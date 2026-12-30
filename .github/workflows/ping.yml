@@ -1,1 +1,0 @@
-{"path":"/home/user/work-histoires/.github/workflows/ping.yml","content":"name: ping\n\non:\n  push:\n    branches: [main]\n\npermissions:\n  contents: read\n\njobs:\n  ping:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo pong\n","file_size_bytes":152,"returned_bytes":152,"offset":0,"lines_read":14,"was_truncated":false,"total_lines":14,"next_offset":null}
