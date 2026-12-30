@@ -19,8 +19,9 @@ globalThis.__done = (async () => {
   ok('transitions adoucies (scrIn .75s, fadeUp .85s, popIn .7s)', __html.indexOf('animation:scrIn .75s')!==-1 && __html.indexOf('fadeUp .85s')!==-1 && __html.indexOf('popIn .7s')!==-1);
   ok('paysage supporté (media query orientation:landscape + manifest any + déblocage orientation)', __html.indexOf('@media (orientation:landscape)')!==-1 && __manifest.indexOf('"orientation": "any"')!==-1 && __html.indexOf('orientation.unlock')!==-1);
   ok('option FR/EN supprimée des réglages', __html.indexOf('seg-lang')===-1);
-  ok('pastille ronde par histoire sur les tuiles', qa('#car-series .tile .tpast').length === 3);
-  ok('pastilles des histoires des enfants = avatars Anélia/Méwen (champ pastille img:a10/img:a9)', S.series.find(s=>s.id==='lya-machine').pastille==='img:a10' && S.series.find(s=>s.id==='petites-betes').pastille==='img:a9' && S.series.find(s=>s.id==='dragon-noir').pastille==='img:a9' && typeof pastilleHTML==='function');
+  ok('tuiles: image dédiée en plein cadre, plus de rond superposé', qa('#car-series .tile .tpast').length === 0 && __html.indexOf('.tpast') === -1);
+  ok('image dédiée par série, embarquée style avatar (pastille img:s-*)', S.series.find(s=>s.id==='lya-machine').pastille==='img:s-lya-machine' && S.series.find(s=>s.id==='petites-betes').pastille==='img:s-petites-betes' && S.series.find(s=>s.id==='dragon-noir').pastille==='img:s-dragon-noir' && (()=>{ globalThis.AVATARS={'s-x':'data:image/jpeg;base64,QQQ'}; const c=coverHTML({pastille:'img:s-x'}); delete globalThis.AVATARS; return c.indexOf('data:image/jpeg;base64,QQQ')!==-1; })());
+  ok('plus de texte "appuie sur play" en mode choix', __html.indexOf('Appuie sur ▶ pour écouter') === -1);
   ok('migration avatars rejouable après chargement Drive', (()=>{ S.profiles=[{id:'x',name:'Méwen',av:'cat'}]; migrateAvatars(); const r=S.profiles[0].av==='img:a9'; S.profiles=[{id:'anelia',name:'Anélia',age:7,av:'img:a10'},{id:'mewen',name:'Méwen',age:2,av:'img:a9'}]; renderProfils(); return r; })());
   ok('roues minuteur en snap (fluide)', __html.indexOf('scroll-snap-type:y mandatory')!==-1 && __html.indexOf('padding:66px 0')!==-1);
 
@@ -49,8 +50,8 @@ globalThis.__done = (async () => {
   // 4a. mode écoute simple (robot éteint) : l'histoire à choix s'ouvre comme une histoire normale
   tileOf('lya-machine').click();
   ok('écran série ouvert', q('#s-serie').classList.contains('on'));
-  ok('pastille ronde par épisode dans la liste', qa('#ep-list .eprow .eppast').length === 1);
-  ok('grande pastille de l\'histoire sur la page série', q('#serie-past').innerHTML.indexOf('spast') !== -1);
+  ok('page série: carrousel de pastilles rondes par épisode, pas de lignes texte', !!q('#ep-carrousel') && qa('#ep-carrousel .epitem').length === 1 && !!q('[data-testid="ep-lya-machine-ep1"]') && qa('#ep-list .eprow').length === 0);
+  ok('plus de grande pastille dans l\'en-tête de la page série', __html.indexOf('seriehead') === -1 && __html.indexOf('serie-past') === -1);
   q('[data-testid="ep-lya-machine-ep1"]').click();
   ok('mode simple: lecteur normal ouvert (pas l\'écran interactif)', q('#s-player').classList.contains('on') && !q('#s-inter').classList.contains('on'));
   ok('pas de démarrage auto : on attend le bouton play', playing === false && !!linState && linState.node === 's1');
