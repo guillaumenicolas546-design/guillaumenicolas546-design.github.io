@@ -112,6 +112,11 @@ globalThis.__done = (async () => {
   ok('choix cabane -> nœud a1', q('#ptext').textContent.includes('cabane'));
   q('[data-testid="inter-back"]').click();
   ok('quitter -> retour à la page série', q('#s-serie').classList.contains('on'));
+  ok("carrousel d'épisodes désarmé après l'ouverture (epCarState null)", epCarState===null);
+  qa('#ep-carrousel .epitem')[0].click();
+  ok("après être sorti d'une histoire, re-cliquer un épisode rouvre bien l'histoire (carrousel réarmé)", q('#s-inter').classList.contains('on'));
+  q('[data-testid="inter-back"]').click();
+  ok('re-quitter -> page série', q('#s-serie').classList.contains('on'));
   q('[data-testid="btn-inter"]').click(); // retour mode écoute simple
 
   // 4c. câblage audio réel (chemin Drive audioFileId) : la fin du mp3 (onended) doit faire apparaître le carrousel

@@ -383,6 +383,16 @@ async function main(){
   check('seekInter(5) -> itcur=00:05', it === '00:05');
   step('inter');
 
+  // régression « sélection vérouillée » : sortir de l'histoire (retour direct page série) puis re-cliquer un épisode
+  await page.evaluate(() => { lastOpenAt = 0; }); // neutralise l'anti-zapping pour ce check
+  await click('[data-testid="inter-back"]');
+  await page.waitForSelector('#s-serie.on', { timeout: 5000 });
+  await click('[data-testid="ep-' + EP01 + '"]');
+  await page.waitForSelector('#s-inter.on', { timeout: 5000 });
+  check('après être sorti d\'une histoire, re-choisir un épisode rouvre l\'histoire (carrousel réarmé)', true);
+  await click('[data-testid="inter-back"]');
+  await page.waitForSelector('#s-serie.on', { timeout: 5000 });
+
   // régression v2 -> v3 : aucune requête Drive ne doit contenir title= ou view_url
   const bad = apiCalls.filter(u => /title|view_url/i.test(u));
   check('aucune requête Drive avec des champs v2 (title/view_url) sur ' + apiCalls.length + ' appels', bad.length === 0);
