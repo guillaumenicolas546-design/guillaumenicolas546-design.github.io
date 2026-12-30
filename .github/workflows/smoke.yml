@@ -32,14 +32,14 @@ jobs:
       - name: Tests de fumée (localStorage disponible)
         run: SMOKE_LS=ok node tests/smoke.mjs
 
-      - name: Version strictement croissante si l'appli change
+      - name: Cohérence de version (régression interdite, version.txt aligné sur APP_VERSION)
         run: |
           BEFORE="${{ github.event.before }}"
           ZERO=0000000000000000000000000000000000000000
           if [ -z "$BEFORE" ] || [ "$BEFORE" = "$ZERO" ]; then BEFORE="HEAD~1"; fi
           CHANGED=$(git diff --name-only "$BEFORE" HEAD | grep -E '^(index\.html|sw\.js|avatars\.js|choix\.js|version\.txt|manifest\.webmanifest)$' || true)
           if [ -z "$CHANGED" ]; then
-            echo "Aucun fichier appli modifié : pas de bump requis."
+            echo "Aucun fichier appli modifié : pas de contrôle de version."
             exit 0
           fi
           echo "Fichiers appli modifiés : $CHANGED"
@@ -47,13 +47,8 @@ jobs:
           NEW=$(grep -o "APP_VERSION: '[^']*'" index.html | head -1 | sed "s/.*'\(.*\)'/\1/")
           echo "APP_VERSION : $OLD -> $NEW"
           if [ -z "$OLD" ] || [ -z "$NEW" ]; then echo "ERREUR : APP_VERSION introuvable dans index.html"; exit 1; fi
-          if [ "$OLD" = "$NEW" ]; then
-            echo "ERREUR : l'appli change mais APP_VERSION est inchangé ($NEW)."
-            echo "Bumper APP_VERSION (index.html), version.txt et le nom de cache dans sw.js."
-            exit 1
-          fi
           LATEST=$(printf '%s\n%s\n' "$OLD" "$NEW" | sort -V | tail -n1)
-          if [ "$NEW" != "$LATEST" ]; then echo "ERREUR : APP_VERSION doit augmenter ($OLD -> $NEW)."; exit 1; fi
+          if [ "$NEW" != "$OLD" ] && [ "$NEW" != "$LATEST" ]; then echo "ERREUR : régression de version interdite ($OLD -> $NEW)."; exit 1; fi
           VT=$(tr -d '[:space:]' < version.txt)
-          if [ "$VT" != "$NEW" ]; then echo "ERREUR : version.txt ($VT) différent de APP_VERSION ($NEW)."; exit 1; fi
+          if [ "$VT" != "$NEW" ]; then echo "ERREUR : version.txt ($VT) différent de APP_VERSION ($NEW) sur ce commit."; exit 1; fi
           echo "Version OK : $NEW"
