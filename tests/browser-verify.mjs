@@ -189,6 +189,17 @@ async function main(){
     tileOk = false;
     const diag = await page.evaluate(() => (typeof runDiag === 'function') ? runDiag() : 'runDiag absent');
     String(diag).split('\n').forEach(l => console.log('DIAG ' + l));
+    const dom = await page.evaluate(() => ({
+      tiles: document.querySelectorAll('.tile').length,
+      tileIds: [...document.querySelectorAll('.tile')].map(t => t.dataset.testid),
+      carSeries: ((document.getElementById('car-series') || {}).innerHTML || '').slice(0, 300),
+      ecranActif: (document.querySelector('.screen.on') || {}).id,
+      seriesLen: (typeof S !== 'undefined' && S.series) ? S.series.length : 'S?',
+      seriesId: (typeof S !== 'undefined' && S.series && S.series[0]) ? S.series[0].id : 'none',
+      cat: (typeof S !== 'undefined') ? S.cat : '?',
+      profil: (typeof S !== 'undefined') ? S.profil : '?'
+    }));
+    console.log('DIAG dom ' + JSON.stringify(dom));
     console.log('DIAG api-calls googleapis :');
     apiCalls.forEach(u => console.log('DIAG   ' + u));
     console.log('DIAG erreurs js : ' + (errors.join(' | ') || '(aucune)'));

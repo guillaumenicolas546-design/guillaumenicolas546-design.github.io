@@ -48,7 +48,7 @@ jobs:
           node tests/browser-verify.mjs 2>&1 | tee /tmp/verify-local.log
           st=${PIPESTATUS[0]}
           if [ $st -ne 0 ]; then
-            grep -E '^(FAIL|ERREUR|DIAG)' /tmp/verify-local.log | head -40 | sed 's/^/::error::verify-local: /'
+            grep -E '^(FAIL|ERREUR|DIAG)' /tmp/verify-local.log | head -60 | sed 's/^/::error::verify-local: /'
             tail -25 /tmp/verify-local.log | sed 's/^/::error::log: /'
           fi
           exit $st
@@ -60,7 +60,7 @@ jobs:
           node tests/browser-verify.mjs --url https://guillaumenicolas546-design.github.io --expect-version "$V" --wait-deploy 480 2>&1 | tee /tmp/verify-live.log
           st=${PIPESTATUS[0]}
           if [ $st -ne 0 ]; then
-            grep -E '^(FAIL|ERREUR|DIAG)' /tmp/verify-live.log | head -40 | sed 's/^/::error::verify-live: /'
+            grep -E '^(FAIL|ERREUR|DIAG)' /tmp/verify-live.log | head -60 | sed 's/^/::error::verify-live: /'
             tail -25 /tmp/verify-live.log | sed 's/^/::error::log: /'
           fi
           exit $st
