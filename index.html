@@ -216,7 +216,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.14</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.15</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -353,7 +353,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" data-testid="set-pin" onclick="openPin('change')"><span class="ic" style="background:#ff5d8f;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="tx"><b>Changer le code PIN</b><span>Le code protégeant l'espace parents sur cet appareil</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.14</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.15</div>
   </section>
 
   <section class="screen" id="s-antizap">
@@ -446,7 +446,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.14'
+  APP_VERSION: '1.2.15'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -502,7 +502,7 @@ function load(){
     (s.series||[]).forEach(x=>{ if(x && typeof x.coverUrl==='string' && x.coverUrl.indexOf('blob:')===0) x.coverUrl=null; (x.episodes||[]).forEach(e=>{ if(e && typeof e.coverUrl==='string' && e.coverUrl.indexOf('blob:')===0) e.coverUrl=null; }); });
     Object.keys(s.voices||{}).forEach(k=>{ if(String(s.voices[k]).indexOf('blob:')===0) delete s.voices[k]; });
     return s; } }catch(e){}
-  const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null};
+  const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null, needReconnect:false};
   if(!s.profiles.length){
     s.profiles=[{id:'anelia',name:'Anélia',age:7,av:'cat'},{id:'mewen',name:'Méwen',age:2,av:'robot'}];
     s.settings={anelia:{antizap:'off',timer:90,barre:true,nav7:false,plus7:true,nuit:false}, mewen:{antizap:'off',timer:30,barre:false,nav7:false,plus7:false,nuit:false}};
@@ -1114,7 +1114,9 @@ function renderSettingsScreens(){
 
   // compte
   $('compte-label').textContent = S.account? S.account : 'Se connecter avec Google';
-  $('compte-sub').textContent = S.account? 'Connecté — Histoires depuis votre Drive' : (DEMO? 'Mode démo (renseignez CLIENT_ID dans index.html)' : 'Histoires depuis votre Drive');
+  $('compte-sub').textContent = S.account
+    ? (S.needReconnect? 'Reconnexion nécessaire — touchez cette ligne pour rafraîchir la bibliothèque' : 'Connecté — Histoires depuis votre Drive')
+    : (DEMO? 'Mode démo (renseignez CLIENT_ID dans index.html)' : 'Histoires depuis votre Drive — touchez cette ligne pour connecter');
   $('btn-deco').style.display = S.account? 'block':'none';
 }
 function renderDl(){
@@ -1183,27 +1185,31 @@ const drive = {
     const series=[];
     for(const sf of (await this.listChildren(root.id))){
       if(sf.mimeType!=='application/vnd.google-apps.folder') continue;
-      const kids=await this.listChildren(sf.id);
-      const sj=kids.find(k=>k.title==='serie.json');
-      if(!sj) continue;
-      const data=await this.getJson(sj.id);
-      if(!data.pastille){ const dp=demoPastilleForTitre(data.titre); if(dp) data.pastille=dp; } // image embarquée si même titre qu'une démo
-      data.id=sf.id; data._dir=sf.id;
-      const cover=kids.find(k=>k.title==='cover.jpg'||k.title==='cover.png');
-      if(cover) data.coverUrl=await this.mediaUrl(cover.id);
-      data.episodes=[];
-      for(const k of kids){
-        if(k.mimeType!=='application/vnd.google-apps.folder') continue;
-        if(/^saison-\d+$/.test(k.title)){
-          for(const epf of (await this.listChildren(k.id))){
-            if(epf.mimeType!=='application/vnd.google-apps.folder') continue;
-            const m=await this.loadEpisode(epf); if(m) data.episodes.push(m);
-          }
-        } else if(/^ep-\d+$/.test(k.title)){
-          const m=await this.loadEpisode(k); if(m) data.episodes.push(m);
+      try{ // une série illisible ne doit pas empêcher de charger les autres
+        const kids=await this.listChildren(sf.id);
+        const sj=kids.find(k=>k.title==='serie.json');
+        if(!sj) continue;
+        const data=await this.getJson(sj.id);
+        if(!data.pastille){ const dp=demoPastilleForTitre(data.titre); if(dp) data.pastille=dp; } // image embarquée si même titre qu'une démo
+        data.id=sf.id; data._dir=sf.id;
+        const cover=kids.find(k=>/^cover\.(jpg|jpeg|png|webp)$/i.test(k.title));
+        if(cover){ try{ data.coverUrl=await this.mediaUrl(cover.id); }catch(e){ /* cover optionnel */ } }
+        data.episodes=[];
+        for(const k of kids){
+          if(k.mimeType!=='application/vnd.google-apps.folder') continue;
+          try{
+            if(/^saison-\d+$/.test(k.title)){
+              for(const epf of (await this.listChildren(k.id))){
+                if(epf.mimeType!=='application/vnd.google-apps.folder') continue;
+                const m=await this.loadEpisode(epf); if(m) data.episodes.push(m);
+              }
+            } else if(/^ep-\d+$/.test(k.title)){
+              const m=await this.loadEpisode(k); if(m) data.episodes.push(m);
+            }
+          }catch(e){ /* épisode illisible ignoré */ }
         }
-      }
-      series.push(data);
+        series.push(data);
+      }catch(e){ /* série ignorée */ }
     }
     return series;
   },
@@ -1213,8 +1219,8 @@ const drive = {
     const meta=await this.getJson(mj.id);
     if(!meta.pastille){ const dp=demoPastilleForTitre(meta.titre); if(dp) meta.pastille=dp; }
     meta.id=epDir.id; meta._dir=epDir.id;
-    const cover=kids.find(k=>k.title==='cover.jpg'||k.title==='cover.png');
-    if(cover) meta.coverUrl=await this.mediaUrl(cover.id);
+    const cover=kids.find(k=>/^cover\.(jpg|jpeg|png|webp)$/i.test(k.title));
+    if(cover){ try{ meta.coverUrl=await this.mediaUrl(cover.id); }catch(e){ /* cover optionnel */ } }
     const audioDir=kids.find(k=>k.title==='audio'&&k.mimeType==='application/vnd.google-apps.folder');
     const audioFiles = audioDir? await this.listChildren(audioDir.id) : kids.filter(k=>/\.mp3$/.test(k.title));
     const audioMap={}; audioFiles.forEach(a=>{ audioMap[a.title.replace(/\.mp3$/i,'')]=a.id; });
@@ -1249,25 +1255,42 @@ async function loadGis(){
   await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
 }
 async function handleToken(r, silent){
-  if(r.error){ if(!silent) toast('Connexion refusée.'); return false; }
-  drive.token=r.access_token; drive.ready=true;
+  if(r.error){
+    if(silent){ S.needReconnect=true; save(); renderSettingsScreens(); } // reconnexion silencieuse refusée (PWA autonome) : on le signale
+    else toast('Connexion refusée.');
+    return false;
+  }
+  drive.token=r.access_token; drive.ready=true; S.needReconnect=false;
   try{ const me=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+r.access_token}}).then(x=>x.json()); S.account=me.email||'compte Google'; }catch(e){ S.account='compte Google'; }
   save();
   await drive.loadAppData(); migrateAvatars(); save();
-  S.series=await drive.loadSeries();
+  const prevCount=(S.series||[]).length;
+  try{
+    S.series=await drive.loadSeries();
+  }catch(e){
+    if(!silent) toast('Lecture du dossier Histoires interrompue.');
+    return false; // on garde la bibliothèque en cache
+  }
   // résout les couvertures d'épisodes manquantes
   S.series.forEach(s=>s.episodes.forEach(ep=>{ if(!ep.coverUrl && s.coverUrl) ep.coverUrl=s.coverUrl; }));
   save(); renderCats(); renderCars(); renderSettingsScreens();
   if(!silent){ toast('Connecté à Google Drive : '+S.series.length+' série(s) trouvée(s).'); show('s-reglages'); }
+  else if(S.series.length!==prevCount){ toast('Bibliothèque mise à jour : '+S.series.length+' série(s).'); }
   return true;
 }
+let reconnecting=false;
 async function connectGoogle(silent){
   if(DEMO){ if(!silent) toast('Mode démo : renseignez CLIENT_ID dans index.html puis hébergez en HTTPS pour connecter Google Drive.'); return; }
+  if(silent && reconnecting) return; // pas deux reconnexions silencieuses en parallèle
   try{
     await loadGis();
     tokenClient=google.accounts.oauth2.initTokenClient({client_id:CONFIG.CLIENT_ID, scope:CONFIG.SCOPES, callback:r=>handleToken(r, !!silent)});
+    if(silent) reconnecting=true;
     tokenClient.requestAccessToken({prompt: silent? '' : 'consent'});
-  }catch(e){ if(!silent) toast('Connexion Google impossible : vérifiez CLIENT_ID et les origines autorisées.'); }
+  }catch(e){
+    if(silent){ S.needReconnect=true; save(); renderSettingsScreens(); }
+    else toast('Connexion Google impossible : vérifiez CLIENT_ID et les origines autorisées.');
+  }finally{ if(silent) setTimeout(()=>{ reconnecting=false; }, 5000); }
 }
 async function disconnectGoogle(){ drive.ready=false; drive.token=null; S.account=null; save(); renderSettingsScreens(); toast('Déconnecté.'); }
 
@@ -1318,6 +1341,9 @@ try{
   renderCats(); renderCars();
   show('s-profils');
   if(S.account) connectGoogle(true); // reconnexion silencieuse au démarrage : rafraîchit la bibliothèque Drive
+  // si la reconnexion silencieuse échoue (souvent le cas en PWA autonome), on retente au retour du réseau ou de la page au premier plan
+  window.addEventListener('online', ()=>{ if(S.account && !drive.ready) connectGoogle(true); });
+  if(typeof document.addEventListener==='function') document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && S.account && !drive.ready) connectGoogle(true); });
   document.body.classList.toggle('nuit', S.profil? !!st(S.profil).nuit : false);
 }catch(err){
   document.body.innerHTML = '<div style="color:#fff;font-family:system-ui;padding:40px;max-width:640px;margin:auto"><h1>Labistoire</h1><p>La démo n\'a pas pu démarrer : '+String(err && err.message || err)+'</p><p style="color:#a9a9c4">Ouvrez la console pour le détail, ou testez l\'app hébergée en HTTPS.</p></div>';
