@@ -301,6 +301,13 @@ globalThis.__done = (async () => {
   tokenClient={ requestAccessToken(o){ if(o.prompt==='consent') consentCalls++; } };
   await handleToken({ error:'interaction_required' }, true);
   ok('échec de reconnexion silencieuse: aucun retrait à prompt consent (jamais de popup auto), needReconnect signalé', consentCalls===0 && S.needReconnect===true);
+  ok('login_hint câblé dans initTokenClient ET requestAccessToken (jamais de sélecteur de compte en silencieux)', (__html.match(/login_hint: accountHint\(\)/g)||[]).length===2 && typeof accountHint==='function');
+  const accSave=S.account;
+  S.account='guillaume.nicolas546@gmail.com';
+  ok('accountHint: compte email connu -> hint', accountHint()==='guillaume.nicolas546@gmail.com');
+  S.account='compte Google';
+  ok('accountHint: valeur non-email -> undefined (pas de hint invalide)', accountHint()===undefined);
+  S.account=accSave;
   let cgArg='none'; const origCG=connectGoogle;
   connectGoogle=(silent)=>{ cgArg=(silent===undefined? 'manuel' : silent); };
   drive.ready=true; accountRow();
