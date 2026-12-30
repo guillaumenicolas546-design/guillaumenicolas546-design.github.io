@@ -129,6 +129,14 @@ globalThis.__done = (async () => {
   drive.loadAppData = realLoadAppData; drive.loadSeries = realLoadSeries; drive.syncAppData = realSync;
   S.lastError = null; S.series = DEMO_SERIES; save(); renderCats(); renderCars(); drive.ready = false;
 
+  // 4e. repli cover épisode : cover de sa saison d'abord, puis cover de la série
+  drive.loadAppData = async () => {}; drive.syncAppData = async () => {};
+  drive.loadSeries = async () => [{ id:'s-x', titre:'Série X', categorie:'aventure', age:2, coverUrl:'http://x/serie.jpg', saisons:[{num:1,titre:'Saison 1',coverUrl:'http://x/s1.jpg'}], episodes:[{id:'e1',saison:1,label:'S1:E1',titre:'Ep1'},{id:'e2',saison:2,label:'S2:E1',titre:'Ep2'}] }];
+  await handleToken({ access_token: 'tok2' }, true);
+  ok('handleToken: cover épisode = cover de sa saison si dispo, sinon cover série', S.series[0].episodes[0].coverUrl==='http://x/s1.jpg' && S.series[0].episodes[1].coverUrl==='http://x/serie.jpg');
+  drive.loadSeries = realLoadSeries; drive.loadAppData = realLoadAppData; drive.syncAppData = realSync;
+  S.series = DEMO_SERIES; save(); renderCats(); renderCars(); drive.ready = false;
+
   // 5. lecteur linéaire (démo simulée)
   q('[data-testid="serie-back"]').click();
   tileOf('petites-betes').click();
@@ -241,6 +249,24 @@ globalThis.__done = (async () => {
   globalThis.AVATARS['s-cat-aventure'] = 'data:image/jpeg;base64,AV';
   ok('serieImgSrc: repli catégorie quand ni pastille ni cover', serieImgSrc({categorie:'aventure'}) === 'data:image/jpeg;base64,AV');
   ok('serieImgSrc: coverUrl prioritaire sur le repli catégorie', serieImgSrc({categorie:'aventure', coverUrl:'http://x/c.jpg'}) === 'http://x/c.jpg');
+  // 17b. une image par saison/thème : cover du dossier saison-N prioritaire sur la tuile
+  const sSai = { id:'s-sai', titre:'Série Saisons', categorie:'aventure', age:2, coverUrl:'http://x/serie.jpg', saisons:[{num:1,titre:'Saison 1',coverUrl:'http://x/s1.jpg'},{num:2,titre:'Saison 2',coverUrl:'http://x/s2.jpg'}], episodes:[{id:'e1',saison:1},{id:'e2',saison:2}] };
+  ok('albumsOf: 2 saisons -> 2 tuiles, 0/1 saison -> 1 tuile', albumsOf(sSai).length===2 && albumsOf({id:'s',saisons:[]}).length===1 && albumsOf({id:'s',saisons:[{num:1}]}).length===1);
+  ok('tileImgSrc: cover de la saison prioritaire sur le cover série', tileImgSrc(sSai, sSai.saisons[0])==='http://x/s1.jpg' && tileImgSrc(sSai, sSai.saisons[1])==='http://x/s2.jpg');
+  ok('tuile de saison: libellé « Série — Saison N », data-saison et image de la saison', (()=>{ const h=tileHTML(sSai, sSai.saisons[1], false); return h.indexOf('Série Saisons — Saison 2')!==-1 && h.indexOf('data-saison="2"')!==-1 && h.indexOf('url(http://x/s2.jpg)')!==-1; })());
+  const sMono = { id:'s-mono', titre:'Série Mono', categorie:'aventure', age:2, coverUrl:'http://x/serie.jpg', saisons:[{num:1,titre:'Saison 1',coverUrl:'http://x/s1.jpg'}], episodes:[{id:'e1',saison:1}] };
+  ok('1 seule saison -> 1 tuile, image de la saison prioritaire, libellé = titre de la série', albumsOf(sMono).length===1 && tileImgSrc(sMono, sMono.saisons[0])==='http://x/s1.jpg' && tileHTML(sMono, sMono.saisons[0], true).indexOf('Série Mono<')!==-1);
+  ok('tileImgSrc sans cover de saison -> repli cover série', tileImgSrc({id:'s', coverUrl:'http://x/c.jpg', saisons:[{num:1}]}, {num:1})==='http://x/c.jpg');
+  ok('saisonOf: num connu -> saison, inconnu -> null', saisonOf(sSai,2)===sSai.saisons[1] && saisonOf(sSai,9)===null);
+  const sv=S.series; S.series=[sSai];
+  openSerie('s-sai', 2);
+  ok('openSerie(saison 2): carrousel filtré sur la saison 2', !!epCarState && epCarState.items.length===1 && epCarState.items[0].id==='e2');
+  ok('2 saisons -> puces de changement (Toutes + 2 saisons)', qa('#saison-chips .chip').length===3);
+  qa('#saison-chips .chip')[1].click(); // puces : [Toutes, saison 1, saison 2]
+  ok('puce saison 1 -> carrousel filtré sur la saison 1', curSaison===1 && !!epCarState && epCarState.items.length===1 && epCarState.items[0].id==='e1');
+  openSerie('s-sai');
+  ok('openSerie sans saison: tous les épisodes, puce « Toutes » active', curSaison===null && epCarState.items.length===2 && qa('#saison-chips .chip')[0].classList.contains('on'));
+  epCarState=null; S.series=sv; renderCars(); show('s-home');
   // 19. seek : le curseur de la barre de lecture fonctionne (avec audio, sans duree connue, sans audio)
   audio.src='x'; audio.duration=200; audio.currentTime=0; total=0;
   seek(50);
@@ -255,9 +281,9 @@ globalThis.__done = (async () => {
   ok('seek hors drag: pbar.value suit (45)', q('#pbar').value==45);
   seek(0); total=0;
   // 20. load() purge les blob:/data: média morts (covers/voices) -> repli pastille/catégorie ; save() ne les persiste pas
-  storeSet(JSON.stringify({played:[], series:[{titre:'x', coverUrl:'blob:dead', categorie:'aventure', episodes:[{coverUrl:'data:image/jpeg;base64,ZZ'}]}], voices:{a:'blob:z', b:'data:ok'}}));
+  storeSet(JSON.stringify({played:[], series:[{titre:'x', coverUrl:'blob:dead', categorie:'aventure', saisons:[{num:1,coverUrl:'data:image/png;base64,QQ'}], episodes:[{coverUrl:'data:image/jpeg;base64,ZZ'}]}], voices:{a:'blob:z', b:'data:ok'}}));
   const s2 = load();
-  ok('load: blob:/data:image coverUrl/voices purgés, le reste intact', s2.series[0].coverUrl===null && s2.series[0].episodes[0].coverUrl===null && !('a' in s2.voices) && s2.voices.b==='data:ok');
+  ok('load: blob:/data:image coverUrl série/saison/épisode/voices purgés, le reste intact', s2.series[0].coverUrl===null && s2.series[0].saisons[0].coverUrl===null && s2.series[0].episodes[0].coverUrl===null && !('a' in s2.voices) && s2.voices.b==='data:ok');
   const origSeries=S.series; S.series=[{titre:'x', categorie:'aventure', coverUrl:'data:image/png;base64,AA', episodes:[]}]; save();
   const s3 = JSON.parse(storeGet());
   ok('save: coverUrl data: non persistée dans localStorage', s3.series[0].coverUrl===null);
@@ -269,5 +295,18 @@ globalThis.__done = (async () => {
   linDone({texte:'FIN. Rejouer ?', choix:[{label:"Rejouer l'histoire", to:'s1'}]});
   ok('FIN en mode simple: lecture arrêtée, pas de boucle', playing===false);
   linState=null; playing=false;
+  // 22. connexion Google : jamais de popup automatique ; ligne Compte (zone PIN parent) = rafraîchissement silencieux si déjà connecté
+  ok('row-compte: onclick=accountRow (pas connectGoogle direct)', __html.indexOf('id="row-compte" onclick="accountRow()"')!==-1);
+  let consentCalls=0;
+  tokenClient={ requestAccessToken(o){ if(o.prompt==='consent') consentCalls++; } };
+  await handleToken({ error:'interaction_required' }, true);
+  ok('échec de reconnexion silencieuse: aucun retrait à prompt consent (jamais de popup auto), needReconnect signalé', consentCalls===0 && S.needReconnect===true);
+  let cgArg='none'; const origCG=connectGoogle;
+  connectGoogle=(silent)=>{ cgArg=(silent===undefined? 'manuel' : silent); };
+  drive.ready=true; accountRow();
+  ok('accountRow: déjà connecté -> connectGoogle(true) silencieux', cgArg===true);
+  drive.ready=false; accountRow();
+  ok('accountRow: non connecté -> connexion manuelle (consentement, action du parent en zone PIN)', cgArg==='manuel');
+  connectGoogle=origCG; tokenClient=null; S.needReconnect=false; drive.ready=false;
   return R;
 })();

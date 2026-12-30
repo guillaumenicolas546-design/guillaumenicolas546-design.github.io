@@ -31,7 +31,7 @@ const kids = {
   [HID]: [ { id: LYA, name: 'lya-et-meme', mimeType: FOLDER }, { id: MACHINE, name: 'lya-et-la-machine-a-merveilles', mimeType: FOLDER } ],
   [LYA]: [ { id: LYA_COVER, name: 'cover.jpg', mimeType: 'image/jpeg' }, { id: LYA_SJ, name: 'serie.json', mimeType: 'application/json' }, { id: LYA_S1, name: 'saison-1', mimeType: FOLDER } ],
   [MACHINE]: [ { id: MACH_COVER, name: 'cover.jpg', mimeType: 'image/jpeg' }, { id: MACH_SJ, name: 'serie.json', mimeType: 'application/json' }, { id: MACH_S1, name: 'saison-1', mimeType: FOLDER } ],
-  [LYA_S1]: [ { id: LYA_EP1, name: 'ep-01', mimeType: FOLDER } ],
+  [LYA_S1]: [ { id: 'LYA_S1_COVER', name: 'cover.jpg', mimeType: 'image/jpeg' }, { id: LYA_EP1, name: 'ep-01', mimeType: FOLDER } ],
   [MACH_S1]: [ { id: MACH_EP1, name: 'ep-01', mimeType: FOLDER } ],
   [LYA_EP1]: [ { id: LYA_EP_COVER, name: 'cover.jpg', mimeType: 'image/jpeg' }, { id: LYA_META, name: 'meta.json', mimeType: 'application/json' }, { id: LYA_AUDIO, name: 'audio', mimeType: FOLDER } ],
   [MACH_EP1]: [ { id: MACH_META, name: 'meta.json', mimeType: 'application/json' } ],
@@ -138,6 +138,8 @@ globalThis.__done = (async () => {
   R.push(['2 séries dans S.series', S.series.length === 2]);
   const lya = S.series.find(s => s.titre === 'Lya et Mémé');
   R.push(['série Lya et Mémé chargée avec cover blob', !!lya && /^blob:/.test(lya.coverUrl || '')]);
+  R.push(['saison-1 a sa propre cover (image par saison/thème)', !!lya && lya.saisons && lya.saisons.length === 1 && /^blob:/.test((lya.saisons[0].coverUrl) || '')]);
+  R.push(['épisode tagué saison=1', !!lya && lya.episodes[0].saison === 1]);
   R.push(['carrousel accueil rendu (tuile Lya)', ($('car-series').innerHTML || '').includes('Lya et Mémé')]);
   openSerie(lya.id);
   openEpisode(curSerie, lya.episodes[0].id);

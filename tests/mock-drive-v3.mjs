@@ -19,6 +19,7 @@ const MACHINE = '1mYHXMqPOZStDB81MenatOocvp7Oz9lyj';
 const LYA_SJ = '1RN-tCBb9e-4cIW9cIBtQjWqpXeSfnqTu';
 const LYA_COVER = '1CexYpJmmYRPvHQI5Szrhq20kLxu7MIlU';
 const LYA_S1 = '15MjH1zP0DSsk5HHuQuffsUiftEMEwrAs';
+const LYA_S1_COVER = 'LYA_S1_COVER';
 const LYA_EP1 = '1TPhd5q9QFqmyhRfxto6AkUruAi1eqq6f';
 const LYA_EP_COVER = '1etUAihGs_CvAJ9PGL5zr4trHDg4wV4xC';
 const LYA_META = '1f1DgczfkCRidcU3Rpet63ffScq8AqRtk';
@@ -44,7 +45,7 @@ const kids = {
     { id: MACH_SJ, name: 'serie.json', mimeType: 'application/json' },
     { id: MACH_S1, name: 'saison-1', mimeType: FOLDER },
   ],
-  [LYA_S1]: [ { id: LYA_EP1, name: 'ep-01', mimeType: FOLDER } ],
+  [LYA_S1]: [ { id: LYA_S1_COVER, name: 'cover.jpg', mimeType: 'image/jpeg' }, { id: LYA_EP1, name: 'ep-01', mimeType: FOLDER } ],
   [MACH_S1]: [ { id: MACH_EP1, name: 'ep-01', mimeType: FOLDER } ],
   [LYA_EP1]: [
     { id: LYA_EP_COVER, name: 'cover.jpg', mimeType: 'image/jpeg' },
@@ -59,7 +60,7 @@ const kids = {
   ],
 };
 const texts = {
-  [LYA_SJ]: JSON.stringify({ id: 'lya-et-meme', titre: 'Lya et Mémé', categorie: 'aventure', age: 2, interactif: true, art: '🌲', gradient: ['#40916c', '#1b4332'], resume: 'Forêt de Varades.' }),
+  [LYA_SJ]: JSON.stringify({ id: 'lya-et-meme', titre: 'Lya et Mémé', categorie: 'aventure', age: 2, interactif: true, art: '🌲', gradient: ['#40916c', '#1b4332'], resume: 'Forêt de Varades.', saisons: [{ num: 1, titre: 'La forêt de Varades' }] }),
   [MACH_SJ]: JSON.stringify({ id: 'lya-machine', titre: 'Lya et la machine à merveilles', categorie: 'bricolo', age: 4, interactif: true }),
   [LYA_META]: JSON.stringify({ num: 1, label: 'S1:E1', titre: 'Le secret de la forêt', type: 'interactif', start: 's1', nodes: {
     s1: { texte: 'Début.', audio: 'audio/s1.mp3', choix: [ { label: 'Sentier mousse', to: 'f1', ic: '🍄' } ] },
@@ -154,6 +155,9 @@ globalThis.__done = (async () => {
   const ep = lya && lya.episodes[0];
   R.push(['épisode « Le secret de la forêt »', !!ep && ep.titre === 'Le secret de la forêt']);
   R.push(['cover épisode en blob', !!ep && /^blob:/.test(ep.coverUrl || '')]);
+  R.push(['saison-1 détectée, titre du serie.json conservé', !!lya && lya.saisons && lya.saisons.length === 1 && lya.saisons[0].titre === 'La forêt de Varades' && lya.saisons[0].num === 1]);
+  R.push(['cover de la saison chargée (cover.jpg du dossier saison-1 = image du thème)', !!lya && /^blob:/.test((lya.saisons[0].coverUrl) || '')]);
+  R.push(['épisode tagué saison=1', !!ep && ep.saison === 1]);
   const nodes = ep ? Object.values(ep.nodes || {}) : [];
   R.push(['3 nœuds', nodes.length === 3]);
   R.push(['chaque nœud a son audioFileId (mp3 associé)', nodes.length > 0 && nodes.every(n => !!n.audioFileId)]);

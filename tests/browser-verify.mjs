@@ -31,10 +31,11 @@ const SERIE_JSON = 'SERIE_JSON';
 const META_JSON = 'META_JSON';
 const COVER_SERIE = 'COVER_SERIE';
 const COVER_EP = 'COVER_EP';
+const COVER_SAISON = 'COVER_SAISON';
 const AUDIO_X = 'AUDIO_X';
 const FOLDER = 'application/vnd.google-apps.folder';
 
-const SERIE_DATA = { titre: 'Lya et même', categorie: 'aventure', age: 4, interactif: true, art: '🤖', gradient: ['#ffb4a2', '#ff9f6e'], resume: 'Une machine à merveilles dans le grenier.', couverture: 'cover.jpg' };
+const SERIE_DATA = { titre: 'Lya et même', categorie: 'aventure', age: 4, interactif: true, art: '🤖', gradient: ['#ffb4a2', '#ff9f6e'], resume: 'Une machine à merveilles dans le grenier.', couverture: 'cover.jpg', saisons: [{ num: 1, titre: 'La forêt de Varades' }] };
 const META_DATA = { label: 'S1:E1', titre: 'Le grenier magique', type: 'interactif', duree: 600, start: 's1', nodes: {
   s1: { texte: 'Dans le grenier, une grosse boîte ronronne. Que choisis-tu ?', audio: 'audio/x.mp3', choix: [ { label: 'Une cabane', to: 'fin', ic: '⭐' } ] },
   fin: { texte: 'FIN. La machine ronronne de bonheur.', audio: 'audio/x.mp3', choix: [] }
@@ -129,6 +130,7 @@ async function main(){
   // (vrai navigateur = cross-origin : preflight OPTIONS + en-têtes CORS obligatoires sur chaque reponse mockée)
   const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'authorization,content-type' };
   const apiCalls = [];
+  const mediaIds = [];
   await page.route('**/*', (route) => {
     const u = route.request().url();
     if (!u.includes('googleapis.com') && !u.includes('accounts.google.com')) return route.continue();
@@ -144,9 +146,10 @@ async function main(){
     if (url.pathname.startsWith('/upload/drive/v3/files')) return json({ id: 'UPLOAD_OK', name: 'profiles.json' });
     if (url.pathname.startsWith('/drive/v3/files/') && url.searchParams.get('alt') === 'media'){
       const id = url.pathname.split('/').pop();
+      mediaIds.push(id);
       if (id === SERIE_JSON) return json(SERIE_DATA);
       if (id === META_JSON) return json(META_DATA);
-      if (id === COVER_SERIE || id === COVER_EP) return bin(PNG_1PX, 'image/png');
+      if (id === COVER_SERIE || id === COVER_EP || id === COVER_SAISON) return bin(PNG_1PX, 'image/png');
       if (id === AUDIO_X) return bin(WAV_30S, 'audio/wav');
       return json({ error: { message: 'fichier inconnu ' + id } }, 404);
     }
@@ -160,7 +163,9 @@ async function main(){
         { id: SERIE_JSON, name: 'serie.json', mimeType: 'application/json' },
         { id: COVER_SERIE, name: 'cover.jpg', mimeType: 'image/jpeg' },
         { id: SAISON1, name: 'saison-1', mimeType: FOLDER }];
-      else if (q.includes("'" + SAISON1 + "' in parents")) files = [{ id: EP01, name: 'ep-01', mimeType: FOLDER }];
+      else if (q.includes("'" + SAISON1 + "' in parents")) files = [
+        { id: COVER_SAISON, name: 'cover.jpg', mimeType: 'image/jpeg' },
+        { id: EP01, name: 'ep-01', mimeType: FOLDER }];
       else if (q.includes("'" + EP01 + "' in parents")) files = [
         { id: META_JSON, name: 'meta.json', mimeType: 'application/json' },
         { id: COVER_EP, name: 'cover.jpg', mimeType: 'image/jpeg' },
@@ -176,6 +181,8 @@ async function main(){
   await page.goto(base + '/', { waitUntil: 'load' });
   await page.waitForSelector('#s-profils.on', { timeout: 15000 });
   check('écran profils au démarrage', true);
+  await page.waitForTimeout(1800); // laisse la reconnexion silencieuse automatique se faire (aucun compte en localStorage à ce stade)
+  check('reconnexion silencieuse tentée automatiquement au démarrage, même sans compte enregistré', apiCalls.length > 0);
 
   // pose un compte en localStorage puis recharge : la reconnexion silencieuse doit se lancer toute seule
   await page.evaluate(() => {
@@ -244,9 +251,17 @@ async function main(){
   } catch(e) { coverOk = false; }
   check('couverture de la série chargée (cover.jpg -> blob décodé)', coverOk);
 
+  // une image par saison/thème : le dossier saison-1 porte son propre cover.jpg, taggé sur la saison et les épisodes
+  const sai = await page.evaluate(() => { const s = (S.series || [])[0]; return s ? { nsai: (s.saisons || []).length, saiCover: !!(s.saisons && s.saisons[0] && s.saisons[0].coverUrl), saiTitre: (s.saisons && s.saisons[0] && s.saisons[0].titre) || '', epSaison: (s.episodes && s.episodes[0] && s.episodes[0].saison) } : null; });
+  check('saison chargée depuis le serie.json + dossier saison-1 (titre « ' + (sai && sai.saiTitre) + ' »), cover de saison présente', !!sai && sai.nsai === 1 && sai.saiCover === true && sai.saiTitre === 'La forêt de Varades');
+  check('cover de la saison demandée au Drive (médias servis: ' + mediaIds.join(',') + ')', mediaIds.includes(COVER_SAISON));
+  check('épisode tagué saison=1', !!sai && sai.epSaison === 1);
+
   await click('[data-testid="tile-' + SERIE_LYA + '"]');
   await page.waitForSelector('#s-serie.on', { timeout: 5000 });
   check('ouverture de la série (écran s-serie)', true);
+  const chipInfo = await page.evaluate(() => ({ chips: document.querySelectorAll('#saison-chips .chip').length, eps: document.querySelectorAll('#ep-carrousel .epitem').length, tileSaison: (document.querySelector('[data-testid="tile-' + SERIE_LYA + '"]') || {}).dataset ? document.querySelector('[data-testid="tile-' + SERIE_LYA + '"]').dataset.saison : '?' }));
+  check('tuile porte data-saison=1, 1 seule saison -> pas de puces, carrousel filtré (eps=' + chipInfo.eps + ')', String(chipInfo.tileSaison) === '1' && chipInfo.chips === 0 && chipInfo.eps === 1);
 
   await page.waitForSelector('[data-testid="ep-' + EP01 + '"]', { timeout: 5000 });
   await click('[data-testid="ep-' + EP01 + '"]');
