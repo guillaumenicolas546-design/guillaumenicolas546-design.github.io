@@ -217,5 +217,11 @@ globalThis.__done = (async () => {
   tileOf('lya-machine').click();
   q('[data-testid="ep-lya-machine-ep1"]').click();
   ok('mode choix: écran interactif avec barre de lecture visible', q('#s-inter').classList.contains('on') && q('#inter-bar').style.display !== 'none');
+  // 17. correspondance titre -> image cartoon embarquée (séries Drive sans pastille)
+  ok('demoPastilleForTitre: série Lya -> img:s-lya-machine', demoPastilleForTitre('Lya et la machine à merveilles') === 'img:s-lya-machine');
+  ok('demoPastilleForTitre: insensible aux accents/espaces', demoPastilleForTitre('  lya ET la machine a merveilles ') === 'img:s-lya-machine');
+  ok('demoPastilleForTitre: titre inconnu -> null', demoPastilleForTitre('Une histoire inconnue') === null);
+  globalThis.AVATARS['s-lya-machine'] = 'data:image/jpeg;base64,LYA';
+  ok('serieImgSrc: pastille embarquée prioritaire sur coverUrl', serieImgSrc({pastille:'img:s-lya-machine', coverUrl:'http://x/cover.jpg'}) === 'data:image/jpeg;base64,LYA');
   return R;
 })();
