@@ -222,7 +222,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.38</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.39</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -362,7 +362,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.38</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.39</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -464,7 +464,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.38'
+  APP_VERSION: '1.2.39'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -978,13 +978,13 @@ function openInter(serie, ep){
   show('s-inter');
   renderInterIntro();
 }
-function renderInterIntro(){ // écran d'entrée de l'épisode interactif : texte du 1er nœud affiché, attente du play
+function renderInterIntro(){ // écran d'entrée de l'épisode interactif : aucun texte affiché, attente du play
   const n=interState.ep.nodes[interState.node]; if(!n) return;
   const s=interState.serie;
   const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+(s.gradient?s.gradient[0]:'#4d8dff')+','+(s.gradient?s.gradient[1]:'#262640')+')';
   $('scene').style.cssText=cov+';min-height:140px;';
   $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
-  $('ptext').textContent=n.texte; $('ptext').style.display='block'; // sélection au début : le texte du nœud est affiché, la voix ne lit que les libellés des choix
+  $('ptext').textContent=''; $('ptext').style.display='none'; // aucun texte affiché (demande Guillaume 01/01/2027) : la voix seule, d'abord les libellés des choix
   const sc=$('scene'); sc.classList.remove('fadein'); void sc.offsetWidth; sc.classList.add('fadein');
   $('inter-bar').style.display='';
   $('choix').style.display='block';
@@ -1011,7 +1011,7 @@ function setupStep(){ // affiche le nœud courant de la sélection puis avance (
   const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+(s.gradient?s.gradient[0]:'#4d8dff')+','+(s.gradient?s.gradient[1]:'#262640')+')';
   $('scene').style.cssText=cov+';min-height:140px;';
   $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
-  $('ptext').textContent=n.texte||''; $('ptext').style.display='block';
+  $('ptext').textContent=''; $('ptext').style.display='none'; // sélection au début : aucun texte affiché, la voix lit les libellés
   const sc=$('scene'); sc.classList.remove('fadein'); void sc.offsetWidth; sc.classList.add('fadein');
   $('choix').style.display='block';
   $('choix').innerHTML='<div class="empty">🎮 Choisis la suite…</div>';

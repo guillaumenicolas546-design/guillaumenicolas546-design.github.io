@@ -68,7 +68,7 @@ globalThis.__done = (async () => {
   ok('mode choix: même présentation, la tuile ouvre la page série', q('#s-serie').classList.contains('on'));
   q('[data-testid="ep-lya-machine-ep1"]').click();
   ok('mode choix: écran interactif ouvert sans démarrer (attente du play)', q('#s-inter').classList.contains('on') && interWaitPlay === true && interPlaying === false);
-  ok('sélection au début: texte du 1er nœud AFFICHÉ (non lu), non cliquable', q('#ptext').style.display !== 'none' && q('#ptext').textContent.includes('merveille') && !q('#ptext').onclick && !q('#scene').onclick);
+  ok('sélection au début: aucun texte affiché (ni lu ni affiché), non cliquable', q('#ptext').style.display === 'none' && !q('#ptext').textContent && !q('#ptext').onclick && !q('#scene').onclick);
   ok('pas de case tirage au hasard', !q('#rand'));
   ok('barre inter: bouton play présent, barre visible avant le play', !!q('[data-testid="inter-play"]') && q('#ibar').disabled === false && q('#inter-bar').style.display !== 'none');
   q('[data-testid="inter-play"]').click(); // démarre la sélection des choix au début
@@ -77,7 +77,7 @@ globalThis.__done = (async () => {
   ok('icônes = images choix/*.jpg', qa('#carrousel .chitem img').length === 3 && q('#carrousel .chitem img').getAttribute('src').indexOf('choix/') === 0);
   ok('icSrc: repli par label quand pas de ic', (() => { globalThis.CHOIX_IMG = { cabane: 'data:image/jpeg;base64,AAAA' }; const s = icSrc({ label: 'Une cabane' }); delete globalThis.CHOIX_IMG; return s === 'data:image/jpeg;base64,AAAA'; })());
   qa('#carrousel .chitem')[0].click(); // valide « Une cabane » (icône 0 centrée dans le shim) -> a1
-  ok('choix cabane -> carrousel des 2 choix du nœud a1, texte de a1 affiché', qa('#carrousel .chitem').length === 2 && q('#ptext').textContent.includes('cabane en carton'));
+  ok('choix cabane -> carrousel des 2 choix du nœud a1, aucun texte affiché', qa('#carrousel .chitem').length === 2 && q('#ptext').style.display === 'none' && !q('#ptext').textContent);
   qa('#carrousel .chitem')[0].click(); // « Une fenêtre ronde » -> a2 (1 seul choix, auto) -> fin1 (FIN) : sélection terminée, lecture lancée
   ok('chemin s1,a1,a2,fin1 entièrement choisi au début: lecture lancée sans interaction', !!setupState && setupState.playing === true && setupState.path.join(',') === 's1,a1,a2,fin1' && interState.node === 's1' && interPlaying === true && q('#inter-bar').style.display !== 'none' && q('#ptext').style.display === 'none' && !q('#carrousel'));
   q('[data-testid="inter-play"]').click();
