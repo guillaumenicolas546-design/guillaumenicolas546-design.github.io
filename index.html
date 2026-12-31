@@ -222,7 +222,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.32</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.33</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -362,7 +362,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.32</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.33</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -464,7 +464,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.32'
+  APP_VERSION: '1.2.33'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -817,6 +817,14 @@ function renderSearch(q){
 
 /* ===================== LECTEUR LINÉAIRE ===================== */
 let audio=new Audio(), playing=false, cur=0, total=0, tick=null, curEp=null, lastOpenAt=0, simTick=null, wallStart=0, pendingSeek=null, barDrag=false; // barDrag : pendant un drag tactile sur la barre, le tick n'écrit pas .value (sinon il écrase le pouce)
+/* Lecture WebAudio : les mp3 VBR sans header Xing sont mal estimés par <audio> (durée sous-estimée, fin parfois prématurée -> barre trop courte et choix proposés avant la fin de la voix). On décode le blob avec AudioContext : durée exacte pour la barre, AudioBufferSourceNode.onended pour la vraie fin du son. Repli sur <audio> si AudioContext ou le décodage est indisponible. */
+let waCtx=null, waSrc=null, waBuf=null, waT0=0, waOff=0, waPending=null, waActive=false, waDone=null;
+function waAC(){ const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null; try{ if(!waCtx) waCtx=new AC(); if(waCtx.state==='suspended'){ const p=waCtx.resume(); if(p&&p.catch) p.catch(()=>{}); } return waCtx; }catch(e){ return null; } }
+function waStop(){ if(waSrc){ try{ waSrc.onended=null; waSrc.stop(); }catch(e){} waSrc=null; } waActive=false; }
+function waStart(off){ const c=waAC(); if(!c||!waBuf||!(waBuf.duration>0)) return false; waStop(); try{ const s=c.createBufferSource(); s.buffer=waBuf; s.connect(c.destination); waSrc=s; waActive=true; waPending=null; waOff=Math.max(0,Math.min(off||0,waBuf.duration)); waT0=c.currentTime; s.onended=()=>{ if(waSrc===s){ waSrc=null; waActive=false; const d=waDone; if(d){ waDone=null; d(); } } }; s.start(0,waOff); return true; }catch(e){ waActive=false; return false; } }
+function waPause(){ if(waActive) waOff=waPos(); waStop(); }
+function waPos(){ const c=waAC(); if(waActive&&waBuf&&c) return Math.min(waBuf.duration, waOff+(c.currentTime-waT0)); return waOff; }
+function waLoad(u){ return fetch(u).then(r=>{ if(!r||!r.ok||!r.arrayBuffer) throw new Error('fetch audio'); return r.arrayBuffer(); }).then(ab=>new Promise((res,rej)=>{ const c=waAC(); if(!c) return rej(new Error('pas d AudioContext')); try{ c.decodeAudioData(ab.slice(0), b=>res(b), e=>rej(e||new Error('decode'))); }catch(e){ rej(e); } })); }
 function unlockAudio(){
   try{
     if(audio._unlocked) return; audio._unlocked=true;
@@ -858,6 +866,10 @@ function setPlay(p){
   clearInterval(tick); clearInterval(simTick); clearInterval(linTick);
   if(p){
     if(linState){
+      if(waBuf && cur>0){ // reprise WebAudio au curseur : on ne rejoue pas le nœud depuis le début
+        wallStart=Date.now()-cur*1000; startLinBar(); startTimerCountdown();
+        waStart(cur); return;
+      }
       if(audio.src && audio.duration && cur>0){ // reprise d'un nœud déjà chargé : on ne le rejoue pas depuis le début
         wallStart=Date.now()-cur*1000; startLinBar(); startTimerCountdown();
         const p=audio.play(); if(p&&p.catch) p.catch(()=>{});
@@ -872,26 +884,32 @@ function setPlay(p){
       speakNode(curEp&&curEp.ep.texte||'', ()=>{ if(playing){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } });
     }
     tick=setInterval(()=>{
-      if(audio.src && isFinite(audio.duration) && audio.duration>0){ // durée réelle du mp3 : la barre colle toujours au son, jamais en avance
+      if(waPending!=null && !barDrag){ const p=waPending; waPending=null; if(waActive&&waBuf) waStart(p); } // seek posé pendant un drag : appliqué au relâchement
+      if(waActive && waBuf){ // lecture WebAudio : durée exacte (mp3 VBR sans Xing sous-estimé par <audio>), position exacte ; la fin du nœud vient de waDone (onended du buffer), pas de l'horloge
+        if(waBuf.duration!==total){ total=waBuf.duration; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); }
+        cur = Math.min(waPos(), total);
+      }
+      else if(audio.src && isFinite(audio.duration) && audio.duration>0){ // durée réelle du mp3 : la barre colle toujours au son, jamais en avance
         if(audio.duration!==total){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); }
         cur = Math.min(audio.currentTime||0, total);
+        if(audio.ended){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } // avec un vrai fichier, on s'arrête sur la fin du média, pas sur l'horloge
       } else {
         cur = Math.min(total||Infinity,(Date.now()-wallStart)/1000); // horloge murale : la barre avance même si le mp3 peine à démarrer
+        if(!audio.src && !waBuf && total>0 && cur>=total){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); }
       }
       if(!barDrag) $('pbar').value=cur; // pendant un drag, le navigateur gère le pouce : on n'écrase pas
       $('tcur').textContent=fmt(cur);
-      if(audio.ended || (!audio.src && total>0 && cur>=total)){ setPlay(false); if(curEp) markPlayed(curEp.ep.id); } // avec un vrai fichier, on s'arrête sur la fin du média, pas sur l'horloge
     },250);
     startTimerCountdown();
-  } else { if(audio.src) audio.pause(); try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} stopTimerCountdown(); }
+  } else { if(waActive) waPause(); if(audio.src) audio.pause(); try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} stopTimerCountdown(); }
 }
 function togglePlay(){ setPlay(!playing); }
-function seek(v){ v=Math.max(0,+v||0); cur=v; wallStart=Date.now()-v*1000; if(audio.src){ if(audio.duration){ try{ audio.currentTime=Math.min(v, audio.duration); }catch(e){} } else { pendingSeek=v; try{ audio.currentTime=v; }catch(e){} } } $('tcur').textContent=fmt(cur); if(!barDrag) $('pbar').value=Math.round(cur); }
+function seek(v){ v=Math.max(0,+v||0); cur=v; wallStart=Date.now()-v*1000; if(waActive && waBuf){ if(barDrag){ waPending=v; } else waStart(v); } else if(audio.src){ if(audio.duration){ try{ audio.currentTime=Math.min(v, audio.duration); }catch(e){} } else { pendingSeek=v; try{ audio.currentTime=v; }catch(e){} } } $('tcur').textContent=fmt(cur); if(!barDrag) $('pbar').value=Math.round(cur); }
 function closePlayer(){ linState=null; setPlay(false); show(S.mode==='enfant'?'s-home':'s-serie'); }
 
 /* Histoire à choix en mode écoute simple : déroulée dans le lecteur normal, choix tirés au hasard à la fin de chaque voix. */
 let linState=null, linTick=null;
-function startLinBar(){ clearInterval(linTick); wallStart=Date.now()-cur*1000; linTick=setInterval(()=>{ if(audio.src && isFinite(audio.duration) && audio.duration>0){ if(audio.duration!==total){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=total; } cur=Math.min(audio.currentTime||0,total); } else cur=Math.min(total||Infinity,(Date.now()-wallStart)/1000); if(!barDrag) $('pbar').value=cur; $('tcur').textContent=fmt(cur); },250); }
+function startLinBar(){ clearInterval(linTick); wallStart=Date.now()-cur*1000; linTick=setInterval(()=>{ if(waPending!=null && !barDrag){ const p=waPending; waPending=null; if(waActive&&waBuf) waStart(p); } if(waActive && waBuf){ if(waBuf.duration!==total){ total=waBuf.duration; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); } cur=Math.min(waPos(),total); } else if(audio.src && isFinite(audio.duration) && audio.duration>0){ if(audio.duration!==total){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=total; } cur=Math.min(audio.currentTime||0,total); } else cur=Math.min(total||Infinity,(Date.now()-wallStart)/1000); if(!barDrag) $('pbar').value=cur; $('tcur').textContent=fmt(cur); },250); }
 function linDone(n){
   if(!linState || !playing) return;
   if(/FIN\b/.test(n.texte||'')){ markPlayed(linState.ep.id); setPlay(false); return; } // FIN : on s'arrête, pas de boucle auto
@@ -905,7 +923,7 @@ function playLinNode(){
   cur=0; total=n.duree||Math.max(10,Math.ceil(txt.length*0.035)); // durée du nœud (pas ep.duree, qui est celle de l'épisode entier)
   $('ttot').textContent=fmt(total); $('tcur').textContent='00:00'; $('pbar').max=total; $('pbar').value=0;
   const done=()=>linDone(n);
-  const fit=()=>{ if(audio.duration){ total=audio.duration; $('ttot').textContent=fmt(total); $('pbar').max=total; } };
+  const fit=(d)=>{ d=d||audio.duration||0; if(d){ total=d; $('ttot').textContent=fmt(total); $('pbar').max=Math.max(1,Math.round(total)); } }; // d = durée exacte WebAudio, sinon celle de <audio>
   const voice=S.voices[linState.ep.id];
   if(voice){ playAudioSrc(voice, txt, done, fit); startLinBar(); return; }
   if(n.audioUrl){ playAudioSrc(n.audioUrl, txt, done, fit); startLinBar(); return; }
@@ -1042,8 +1060,14 @@ function startInterBar(dur, mode){
 function setInterDur(d){ interDur=Math.max(1,d||0); $('ittot').textContent=fmt(interDur); $('ibar').max=Math.max(1,Math.round(interDur)); } // durée réelle du mp3 connue : total + échelle de la barre calés tout de suite
 function interTickFn(){
   if(!interPlaying) return; // pause : le curseur reste figé
+  if(waPending!=null && !barDrag){ const p=waPending; waPending=null; if(waActive&&waBuf) waStart(p); } // seek posé pendant un drag : appliqué au relâchement
   let el;
-  if(audio.src && isFinite(audio.duration) && audio.duration>0){ // dès que le mp3 donne sa durée réelle, la barre colle au son : on adopte sa position, on ne déplace JAMAIS la lecture (sinon saut de voix, voire fin prématurée du nœud)
+  if(waActive && waBuf && waBuf.duration>0){ // lecture WebAudio : durée exacte du mp3 (VBR sans Xing sous-estimé par <audio>), position exacte, fin exacte via onended
+    if(interMode!=='audio'){ interMode='audio'; }
+    interDur=waBuf.duration; $('ittot').textContent=fmt(interDur); $('ibar').max=Math.max(1,Math.round(interDur));
+    el=waPos();
+  }
+  else if(audio.src && isFinite(audio.duration) && audio.duration>0){ // dès que le mp3 donne sa durée réelle, la barre colle au son : on adopte sa position, on ne déplace JAMAIS la lecture (sinon saut de voix, voire fin prématurée du nœud)
     if(interMode!=='audio'){ interMode='audio'; $('ittot').textContent=fmt(audio.duration); $('ibar').max=Math.max(1,Math.round(audio.duration)); }
     interDur=audio.duration;
     el=audio.currentTime||0;
@@ -1056,6 +1080,12 @@ function interTickFn(){
 function stopInterBar(){ clearInterval(interTick); }
 function seekInter(v){
   v=Math.max(0,+v||0);
+  if(waActive && waBuf){ // seek WebAudio : on relance la source à l'offset, clampé à la vraie durée : toucher la barre ne termine jamais le nœud
+    v=Math.min(v, waBuf.duration);
+    interEl=v; if(!barDrag) $('ibar').value=Math.round(v); $('itcur').textContent=fmt(v);
+    if(barDrag) waPending=v; else waStart(v);
+    return;
+  }
   const hasDur = audio.src && isFinite(audio.duration) && audio.duration>0;
   v=Math.min(v, hasDur? audio.duration : interDur); // un appui sur la barre ne va jamais au-delà de la vraie fin : toucher la barre ne doit pas terminer le nœud
   if(hasDur){ interMode='audio'; try{ audio.currentTime=v; }catch(e){} }
@@ -1068,11 +1098,13 @@ function toggleInterPlay(){
   if(interWaitPlay){ interWaitPlay=false; interPlaying=true; setInterBtn(); const n0=interState.ep.nodes[interState.node]; if(n0) playNodeAudio(n0); return; } // premier appui sur play : on lance le nœud
   interPlaying=!interPlaying; setInterBtn();
   if(!interPlaying){ // pause : le son est coupé, le curseur figé (voir interTickFn)
+    if(waActive) waPause(); // WebAudio : source stoppée, offset conservé
     try{ if(audio.src) audio.pause(); }catch(e){}
     try{ if(curUtt){ curUtt.onend=curUtt.onerror=null; } if(speechSynthesis.pause) speechSynthesis.pause(); }catch(e){}
     return;
   }
   interStart=Date.now()-interEl*1000; // reprise : l'horloge repart du curseur
+  if(waBuf && waStart(waOff)) return; // reprise WebAudio au curseur, sans rejeu depuis le début
   if(interTTS || !audio.src){
     try{ if(curUtt){ curUtt.onend=curUtt.onerror=null; } speechSynthesis.cancel(); }catch(e){}
     const n=interState.ep.nodes[interState.node];
@@ -1085,6 +1117,19 @@ function toggleInterPlay(){
 /* Lecture d'un fichier audio avec filets de sécurité : si play() est refusé (autoplay bloqué) on retombe sur la synthèse vocale ; si aucune donnée n'arrive en 4 s (blob cassé) on considère la lecture terminée. Dans tous les cas, done() est appelé à la vraie fin (onended/onerror) ou au pire via le repli. */
 function playAudioSrc(u, fallbackText, done, onDur, onFallback){
   interTTS=false;
+  waDone=done;
+  // Voie WebAudio d'abord : les mp3 VBR sans header Xing sont sous-estimés par <audio> (durée fausse, fin parfois prématurée).
+  // Le décodage donne la durée exacte (barre) et AudioBufferSourceNode.onended la fin exacte du son.
+  waLoad(u).then(buf=>{
+    if(waDone!==done) return; // entre-temps : fermeture du lecteur
+    waBuf=buf;
+    if(onDur) onDur(buf.duration||0);
+    const go = interState ? interPlaying : !!playing;
+    if(go){ if(!waStart(0)) playAudioHtml(u, fallbackText, done, onDur, onFallback); }
+  }).catch(()=>{ if(waDone===done) playAudioHtml(u, fallbackText, done, onDur, onFallback); });
+}
+function playAudioHtml(u, fallbackText, done, onDur, onFallback){ // repli <audio> (pas d'AudioContext, décodage refusé, tests node)
+  waDone=null;
   audio.src=u; audio.onended=done; audio.onerror=done;
   audio.onloadedmetadata=()=>{ if(pendingSeek!=null){ try{ audio.currentTime=Math.min(pendingSeek, audio.duration||pendingSeek); }catch(e){} pendingSeek=null; } if(onDur) onDur(audio.duration||0); };
   let used=false;
@@ -1103,7 +1148,7 @@ function playNodeAudio(n){
   speakNode(n.texte, done);
   startInterBar(ttsDur(n.texte),'tts');
 }
-function closeInter(){ try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} try{ audio.onended=null; audio.onerror=null; audio.pause(); audio.currentTime=0; }catch(e){} interPlaying=false; carState=null; stopInterBar(); show(interFrom==='s-inter'||!interFrom?'s-home':interFrom); }
+function closeInter(){ waStop(); waDone=null; waBuf=null; waPending=null; try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} try{ audio.onended=null; audio.onerror=null; audio.pause(); audio.currentTime=0; }catch(e){} interPlaying=false; carState=null; stopInterBar(); show(interFrom==='s-inter'||!interFrom?'s-home':interFrom); }
 
 /* ===================== MINUTEUR ===================== */
 const IH=44; let selH=1, selM=30, timerTarget=null, timerFromHome=false;

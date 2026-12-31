@@ -316,7 +316,7 @@ async function main(){
 
   await click('#bigbtn'); // play
   await page.waitForTimeout(1600);
-  let st = await page.evaluate(() => ({ v: +document.getElementById('pbar').value, t: document.getElementById('tcur').textContent, dur: audio.duration, src: !!audio.src }));
+  let st = await page.evaluate(() => ({ v: +document.getElementById('pbar').value, t: document.getElementById('tcur').textContent, dur: audio.duration || (typeof waBuf!=='undefined'&&waBuf?waBuf.duration:0), src: !!audio.src || (typeof waActive!=='undefined'&&waActive) }));
   check('lecture lancée : audio.src posé et durée lue (' + st.dur + ' s)', st.src && st.dur > 0);
   check('barre avance en lecture (tcur=' + st.t + ', pbar=' + st.v + ')', st.v > 0 && st.t !== '00:00');
   const tot = await page.evaluate(() => ({ ttot: document.getElementById('ttot').textContent, max: +document.getElementById('pbar').max }));
@@ -328,8 +328,8 @@ async function main(){
   step('bar');
 
   await page.evaluate(() => seek(10));
-  st = await page.evaluate(() => ({ t: document.getElementById('tcur').textContent, ct: audio.currentTime }));
-  check('seek(10) -> tcur=00:10 et audio.currentTime=' + st.ct.toFixed(1), st.t === '00:10' && Math.abs(st.ct - 10) < 3);
+  st = await page.evaluate(() => ({ t: document.getElementById('tcur').textContent, ct: audio.src ? audio.currentTime : (typeof waPos==='function' ? waPos() : 0) }));
+  check('seek(10) -> tcur=00:10 et position=' + st.ct.toFixed(1), st.t === '00:10' && Math.abs(st.ct - 10) < 3);
 
   await page.waitForTimeout(1200);
   const t2 = await page.evaluate(() => document.getElementById('tcur').textContent);
@@ -343,8 +343,8 @@ async function main(){
   check('pendant le drag, le tick n\'écrase pas le curseur (' + dragBefore.toFixed(1) + ' -> ' + dragFrozen.toFixed(1) + ')', Math.abs(dragFrozen - dragBefore) < 0.5);
   await page.evaluate(() => { const b = document.getElementById('pbar'); b.value = 15; b.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForTimeout(700);
-  const dragSeek = await page.evaluate(() => ({ v: +document.getElementById('pbar').value, ct: audio.currentTime, t: document.getElementById('tcur').textContent }));
-  check('input à 15 pendant le drag : curseur suit (~15) et audio.currentTime≈15 (ct=' + dragSeek.ct.toFixed(1) + ', tcur=' + dragSeek.t + ')', dragSeek.v >= 14 && dragSeek.v <= 17 && Math.abs(dragSeek.ct - 15) < 2);
+  const dragSeek = await page.evaluate(() => ({ v: +document.getElementById('pbar').value, ct: audio.src ? audio.currentTime : (typeof waPos==='function' ? waPos() : 0), t: document.getElementById('tcur').textContent }));
+  check('input à 15 pendant le drag : curseur suit (~15) et position≈15 (ct=' + dragSeek.ct.toFixed(1) + ', tcur=' + dragSeek.t + ')', dragSeek.v >= 14 && dragSeek.v <= 17 && Math.abs(dragSeek.ct - 15) < 2);
   await page.evaluate(() => { const b = document.getElementById('pbar'); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.waitForTimeout(700);
   const afterRelease = await page.evaluate(() => +document.getElementById('pbar').value);

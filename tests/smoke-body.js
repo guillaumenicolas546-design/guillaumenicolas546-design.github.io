@@ -353,5 +353,48 @@ globalThis.__done = (async () => {
   const ch2 = await restoreCovers();
   ok('restoreCovers: covers restaurées depuis CacheStorage', ch2===true && S.series[0].coverUrl==='data:image/png;base64,AA' && S.series[0].saisons[0].coverUrl==='data:image/png;base64,BB' && S.series[0].episodes[0].coverUrl==='data:image/png;base64,CC');
   delete window.caches; S.series=origSeries2;
+  // 25. lecture WebAudio : mp3 VBR sans Xing -> durée exacte via decodeAudioData, fin exacte via source.onended, seek par relance à l'offset
+  {
+    const starts = [];
+    class FakeSrc { constructor(){ this.buffer=null; this.onended=null; } connect(){} start(w, off){ starts.push(off||0); } stop(){} }
+    class FakeAC { constructor(){ this.state='running'; this.currentTime=0; this.destination={}; } resume(){ return Promise.resolve(); } createBufferSource(){ return new FakeSrc(); } decodeAudioData(ab, ok){ ok({ duration: 40 }); } }
+    window.AudioContext = FakeAC;
+    const realFetch = window.fetch;
+    window.fetch = () => Promise.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+    drive.ready = true;
+    drive.mediaUrl = async id => 'blob:wa-' + id;
+    const epW = { id:'ep-w', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud wa, que choisis-tu ?', audioFileId:'W1', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
+    const sW = { id:'s-w', titre:'W', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epW] };
+    openInter(sW, epW);
+    q('[data-testid="inter-play"]').click();
+    await sleep(30);
+    ok('WA: lecture lancée via AudioBufferSourceNode (start à 0), pas via <audio>', starts.length===1 && starts[0]===0 && !String(audio.src||'').includes('blob:wa'));
+    ok('WA: durée exacte du buffer affichée (ittot 00:40, max 40)', q('#ittot').textContent==='00:40' && +q('#ibar').max===40);
+    interMode='wall'; interTickFn();
+    ok('WA: tick -> mode audio, itcur = waPos (00:00)', interMode==='audio' && q('#itcur').textContent==='00:00');
+    seekInter(12);
+    ok('WA: seek 12 -> source relancée à 12 (offset), itcur 00:12', starts.length===2 && starts[1]===12 && q('#itcur').textContent==='00:12');
+    if(audio.onended) audio.onended(); // un onended parasite de <audio> ne doit rien déclencher en mode WA
+    ok('WA: onended de <audio> ignoré (pas de carrousel prématuré)', !q('#carrousel') && interState.node==='s1');
+    waSrc.onended(); // fin réelle du buffer
+    ok('WA: fin du buffer (source.onended) -> carrousel des 2 choix', qa('#carrousel .chitem').length===2);
+    closeInter();
+    ok('WA: closeInter arrête la source et libère le buffer', waActive===false && waSrc===null && waBuf===null && waDone===null);
+    window.fetch = realFetch; delete window.AudioContext;
+    drive.ready = false;
+  }
+  // 26. sans AudioContext (ou décodage refusé) : repli sur <audio> (couverture du chemin playAudioHtml)
+  {
+    const realFetch = window.fetch;
+    window.fetch = () => Promise.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }); // fetch ok mais pas d'AudioContext -> repli
+    let doneCalled = 0;
+    playAudioSrc('blob:x', 'repli', () => { doneCalled++; }, null, null);
+    await sleep(30);
+    ok('repli: sans AudioContext, <audio> utilisé (src posé, onended câblé)', String(audio.src).indexOf('blob:x')===0 && typeof audio.onended==='function');
+    audio.onended();
+    ok('repli: onended de <audio> déclenche done', doneCalled===1);
+    audio.removeAttribute('src'); audio.onended=null; audio.onerror=null;
+    window.fetch = realFetch;
+  }
   return R;
 })();
