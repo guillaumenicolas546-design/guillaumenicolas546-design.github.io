@@ -396,5 +396,57 @@ globalThis.__done = (async () => {
     audio.removeAttribute('src'); audio.onended=null; audio.onerror=null;
     window.fetch = realFetch;
   }
+  // 27. seek arrière AU MOMENT DU CHOIX (nœud terminé, WebAudio) : le nœud est réarmé et rejoué depuis la position choisie
+  {
+    const starts=[];
+    class FakeSrc{ constructor(){ this.onended=null; } connect(){} start(w,off){ starts.push(off||0); } stop(){} }
+    class FakeAC{ constructor(){ this.state='running'; this.currentTime=0; this.destination={}; } resume(){ return Promise.resolve(); } createBufferSource(){ return new FakeSrc(); } decodeAudioData(ab,ok){ ok({ duration:40 }); } }
+    window.AudioContext=FakeAC; waCtx=null; // contexte neuf : starts local à cette section
+    const realFetch=window.fetch;
+    window.fetch=()=>Promise.resolve({ ok:true, arrayBuffer: async()=>new ArrayBuffer(8) });
+    drive.ready=true; drive.mediaUrl=async id=>'blob:wa-'+id;
+    const epR={ id:'ep-r', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud r, que choisis-tu ?', audioFileId:'R1', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
+    const sR={ id:'s-r', titre:'R', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epR] };
+    openInter(sR, epR);
+    q('[data-testid="inter-play"]').click();
+    await sleep(30);
+    waSrc.onended(); // fin du buffer -> choix affichés
+    ok('WA choix: fin du buffer -> carrousel affiché, lecture arrêtée', qa('#carrousel .chitem').length===2 && interPlaying===false && interState.ep.nodes.s1._ended===true);
+    const nStarts=starts.length;
+    seekInter(10); // l'utilisateur revient en arrière au moment du choix
+    ok('WA choix: seek arrière -> nœud réarmé, rejoué depuis 10, carrousel masqué', interState.ep.nodes.s1._ended===false && interPlaying===true && starts.length===nStarts+1 && starts[starts.length-1]===10 && !q('#carrousel'));
+    ok('WA choix: barre réinitialisée (ittot 00:40, itcur 00:10, tick actif)', q('#ittot').textContent==='00:40' && q('#itcur').textContent==='00:10' && interTick!=null);
+    waSrc.onended(); // fin du rejeu -> les choix réapparaissent
+    ok('WA choix: fin du rejeu -> carrousel réaffiché', qa('#carrousel .chitem').length===2 && interState.ep.nodes.s1._ended===true);
+    // pause + seek : offset mémorisé sans relancer la lecture, la reprise part de là
+    q('[data-testid="inter-play"]').click(); // play au moment du choix -> relire depuis le début
+    await sleep(10);
+    ok('WA choix: play au moment du choix -> rejeu depuis 0', starts[starts.length-1]===0 && !q('#carrousel'));
+    q('[data-testid="inter-play"]').click(); // pause
+    const nS2=starts.length;
+    seekInter(5); // seek en pause
+    ok('WA pause: seek en pause mémorise l\'offset sans relancer (pas de nouveau start)', waOff===5 && starts.length===nS2);
+    q('[data-testid="inter-play"]').click(); // reprise
+    ok('WA pause: reprise part de l\'offset 5', starts[starts.length-1]===5 && interPlaying===true);
+    closeInter();
+    window.fetch=realFetch; delete window.AudioContext; drive.ready=false;
+  }
+  // 28. même comportement en repli <audio> (pas d'AudioContext) : seek arrière au moment du choix -> rejeu depuis la position
+  {
+    drive.ready=true; drive.mediaUrl=async id=>'blob:fake-'+id;
+    const epF={ id:'ep-f', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud f, que choisis-tu ?', audioFileId:'F9', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
+    const sF={ id:'s-f', titre:'F', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epF] };
+    openInter(sF, epF);
+    q('[data-testid="inter-play"]').click();
+    await sleep(30);
+    audio.duration=30; if(audio.onloadedmetadata) audio.onloadedmetadata();
+    audio.onended(); // fin du mp3 -> choix affichés
+    ok('repli choix: fin <audio> -> carrousel affiché', qa('#carrousel .chitem').length===2 && interState.ep.nodes.s1._ended===true);
+    seekInter(7);
+    ok('repli choix: seek arrière -> currentTime=7, nœud réarmé, lecture relancée, carrousel masqué', audio.currentTime===7 && interState.ep.nodes.s1._ended===false && interPlaying===true && !q('#carrousel'));
+    closeInter();
+    audio.removeAttribute('src'); audio.onended=null; audio.onerror=null; audio.duration=0;
+    drive.ready=false;
+  }
   return R;
 })();
