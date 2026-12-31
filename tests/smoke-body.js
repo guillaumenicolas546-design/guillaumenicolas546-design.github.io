@@ -62,19 +62,24 @@ globalThis.__done = (async () => {
   q('[data-testid="player-close"]').click();
   ok('fermeture lecteur -> accueil', q('#s-home').classList.contains('on'));
 
-  // 4b. mode choix (robot allumé) : carrousel d'icônes images
+  // 4b. mode choix (robot allumé) : choix AU DÉBUT façon Lunii, puis lecture enchaînée sans interaction
   q('[data-testid="btn-inter"]').click();
   tileOf('lya-machine').click();
   ok('mode choix: même présentation, la tuile ouvre la page série', q('#s-serie').classList.contains('on'));
   q('[data-testid="ep-lya-machine-ep1"]').click();
-  ok('mode choix: écran interactif ouvert sans démarrer', q('#s-inter').classList.contains('on') && interPlaying === false);
-  ok('mode choix: texte masqué et non cliquable', q('#ptext').style.display === 'none' && !q('#ptext').onclick && !q('#scene').onclick);
-  ok('texte du nœud s1', q('#ptext').textContent.includes('merveille'));
+  ok('mode choix: écran interactif ouvert sans démarrer (attente du play)', q('#s-inter').classList.contains('on') && interWaitPlay === true && interPlaying === false);
+  ok('sélection au début: texte du 1er nœud AFFICHÉ (non lu), non cliquable', q('#ptext').style.display !== 'none' && q('#ptext').textContent.includes('merveille') && !q('#ptext').onclick && !q('#scene').onclick);
   ok('pas de case tirage au hasard', !q('#rand'));
-  ok('barre inter: bouton play présent', !!q('[data-testid="inter-play"]'));
-  ok('barre inter: progression réglable (ibar non disabled)', q('#ibar').disabled === false);
-  q('[data-testid="inter-play"]').click();
-  ok('bouton play démarre la lecture', interPlaying === true && q('#ibtn').className === 'pause');
+  ok('barre inter: bouton play présent, barre visible avant le play', !!q('[data-testid="inter-play"]') && q('#ibar').disabled === false && q('#inter-bar').style.display !== 'none');
+  q('[data-testid="inter-play"]').click(); // démarre la sélection des choix au début
+  ok('sélection: carrousel des 3 choix du nœud s1, barre de lecture masquée, aucun son lancé', qa('#carrousel .chitem').length === 3 && q('#inter-bar').style.display === 'none' && interPlaying === false);
+  ok('carrousel: marges 20% + tuiles 100% (grandes icônes, dernier choix centrable)', __html.indexOf('padding:18px 20% 22px') !== -1 && __html.indexOf('.chitem{flex:0 0 100%;') !== -1);
+  ok('icônes = images choix/*.jpg', qa('#carrousel .chitem img').length === 3 && q('#carrousel .chitem img').getAttribute('src').indexOf('choix/') === 0);
+  ok('icSrc: repli par label quand pas de ic', (() => { globalThis.CHOIX_IMG = { cabane: 'data:image/jpeg;base64,AAAA' }; const s = icSrc({ label: 'Une cabane' }); delete globalThis.CHOIX_IMG; return s === 'data:image/jpeg;base64,AAAA'; })());
+  qa('#carrousel .chitem')[0].click(); // valide « Une cabane » (icône 0 centrée dans le shim) -> a1
+  ok('choix cabane -> carrousel des 2 choix du nœud a1, texte de a1 affiché', qa('#carrousel .chitem').length === 2 && q('#ptext').textContent.includes('cabane en carton'));
+  qa('#carrousel .chitem')[0].click(); // « Une fenêtre ronde » -> a2 (1 seul choix, auto) -> fin1 (FIN) : sélection terminée, lecture lancée
+  ok('chemin s1,a1,a2,fin1 entièrement choisi au début: lecture lancée sans interaction', !!setupState && setupState.playing === true && setupState.path.join(',') === 's1,a1,a2,fin1' && interState.node === 's1' && interPlaying === true && q('#inter-bar').style.display !== 'none' && q('#ptext').style.display === 'none' && !q('#carrousel'));
   q('[data-testid="inter-play"]').click();
   ok('barre inter: pause -> classe play', q('#ibtn').className === 'play');
   { const dur0=interDur, play0=interPlaying;
@@ -103,23 +108,25 @@ globalThis.__done = (async () => {
   ok('barre inter: reprise relance le curseur', q('#itcur').textContent !== c1);
   ok('déblocage audio dans le geste (unlockAudio)', typeof unlockAudio === 'function');
   ok('durée estimée pour la synthèse vocale (ttsDur)', ttsDur('bonjour') >= 4);
-  onNodeEnded(interState.ep.nodes[interState.node]); // simule la fin de la voix
-  ok('carrousel de 3 icônes', qa('#carrousel .chitem').length === 3);
-  ok('carrousel: marges 20% + tuiles 100% (grandes icônes, dernier choix centrable)', __html.indexOf('padding:18px 20% 22px') !== -1 && __html.indexOf('.chitem{flex:0 0 100%;') !== -1);
-  ok('icônes = images choix/*.jpg', qa('#carrousel .chitem img').length === 3 && q('#carrousel .chitem img').getAttribute('src').indexOf('choix/') === 0);
-  ok('icSrc: repli par label quand pas de ic', (() => { globalThis.CHOIX_IMG = { cabane: 'data:image/jpeg;base64,AAAA' }; const s = icSrc({ label: 'Une cabane' }); delete globalThis.CHOIX_IMG; return s === 'data:image/jpeg;base64,AAAA'; })());
-  qa('#carrousel .chitem')[0].click(); // icône 0 centrée dans le shim -> valide le choix
-  ok('choix cabane -> nœud a1', q('#ptext').textContent.includes('cabane'));
-  q('[data-testid="inter-back"]').click();
-  ok('quitter -> retour à la page série', q('#s-serie').classList.contains('on'));
+  // lecture enchaînée le long du chemin choisi : fin de nœud -> nœud suivant, AUCUN carrousel de choix
+  onNodeEnded(interState.ep.nodes[interState.node]); // simule la fin de la voix de s1
+  ok('fin de s1 -> enchaînement auto sur a1, pas de carrousel', interState.node === 'a1' && !q('#carrousel'));
+  onNodeEnded(interState.ep.nodes.a1);
+  ok('fin de a1 -> a2 (choix unique posé au début)', interState.node === 'a2' && !q('#carrousel'));
+  onNodeEnded(interState.ep.nodes.a2);
+  ok('fin de a2 -> fin1', interState.node === 'fin1');
+  onNodeEnded(interState.ep.nodes.fin1); // nœud FIN
+  ok('nœud FIN -> message FIN affiché, lecture arrêtée', q('#choix').textContent.includes('FIN') && interPlaying === false);
+  await sleep(2700);
+  ok('après FIN -> retour automatique (écran interactif fermé)', !q('#s-inter').classList.contains('on') && setupState === null);
   ok("carrousel d'épisodes désarmé après l'ouverture (epCarState null)", epCarState===null);
   qa('#ep-carrousel .epitem')[0].click();
-  ok("après être sorti d'une histoire, re-cliquer un épisode rouvre bien l'histoire (carrousel réarmé)", q('#s-inter').classList.contains('on'));
+  ok("re-cliquer un épisode rouvre l'histoire : on re-choisit tout depuis le début (rien de sauvegardé)", q('#s-inter').classList.contains('on') && interWaitPlay === true && setupState === null);
   q('[data-testid="inter-back"]').click();
-  ok('re-quitter -> page série', q('#s-serie').classList.contains('on'));
+  ok('quitter -> retour à la page série', q('#s-serie').classList.contains('on'));
   q('[data-testid="btn-inter"]').click(); // retour mode écoute simple
 
-  // 4c. câblage audio réel (chemin Drive audioFileId) : la fin du mp3 (onended) doit faire apparaître le carrousel
+  // 4c. câblage audio réel (chemin Drive audioFileId) en mode choix-au-début : sélection d'abord, lecture enchaînée ensuite
   drive.ready = true;
   drive.mediaUrl = async id => 'blob:fake-' + id;
   const epT = { id: 'ep-test', type: 'interactif', start: 's1', duree: 60, nodes: {
@@ -127,12 +134,18 @@ globalThis.__done = (async () => {
     f1: { texte: 'FIN cabane', choix: [] }, f2: { texte: 'FIN voiture', choix: [] } } };
   const sT = { id: 's-test', titre: 'Test', categorie: 'bricolo', age: 4, interactif: true, gradient: ['#123456', '#654321'], episodes: [epT] };
   openInter(sT, epT);
-  ok('pas de lecture auto à l\'ouverture (attente du play)', interPlaying === false && String(audio.src).indexOf('blob:') !== 0);
-  q('[data-testid="inter-play"]').click(); // lance le nœud -> charge le blob Drive
+  ok('pas de lecture auto à l\'ouverture (attente du play)', interWaitPlay === true && interPlaying === false && String(audio.src||'').indexOf('blob:') !== 0);
+  q('[data-testid="inter-play"]').click(); // démarre la sélection au début
+  ok('sélection: carrousel des 2 choix affiché AVANT toute lecture (pas de src audio)', qa('#carrousel .chitem').length === 2 && String(audio.src||'').indexOf('blob:') !== 0);
+  qa('#carrousel .chitem')[0].click(); // -> f1 (FIN) : sélection terminée, lecture du chemin [s1, f1]
   await sleep(30);
-  ok('chemin Drive: src blob posé et onended câblé', String(audio.src).indexOf('blob:fake-F1') === 0 && typeof audio.onended === 'function');
-  audio.onended(); // simule la fin réelle du fichier mp3
-  ok('fin du mp3 -> carrousel de 2 choix affiché', qa('#carrousel .chitem').length === 2);
+  ok('chemin choisi -> lecture du nœud s1: src blob posé et onended câblé', String(audio.src).indexOf('blob:fake-F1') === 0 && typeof audio.onended === 'function');
+  audio.onended(); // simule la fin réelle du mp3 de s1
+  ok('fin du mp3 de s1 -> enchaînement auto sur f1, PAS de carrousel', interState.node === 'f1' && !q('#carrousel'));
+  onNodeEnded(interState.ep.nodes.f1); // fin de f1 (nœud FIN)
+  ok('nœud FIN -> message FIN, retour auto programmé', q('#choix').textContent.includes('FIN'));
+  await sleep(2700);
+  ok('après FIN -> écran interactif fermé automatiquement', !q('#s-inter').classList.contains('on'));
   closeInter();
   drive.ready = false;
 
@@ -366,7 +379,9 @@ globalThis.__done = (async () => {
     const epW = { id:'ep-w', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud wa, que choisis-tu ?', audioFileId:'W1', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
     const sW = { id:'s-w', titre:'W', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epW] };
     openInter(sW, epW);
-    q('[data-testid="inter-play"]').click();
+    q('[data-testid="inter-play"]').click(); // démarre la sélection au début
+    ok('WA setup: carrousel des 2 choix AVANT la lecture (aucun start)', qa('#carrousel .chitem').length===2 && starts.length===0);
+    qa('#carrousel .chitem')[0].click(); // choix A -> f1 (FIN) : sélection terminée, lecture du chemin [s1, f1]
     await sleep(30);
     ok('WA: lecture lancée via AudioBufferSourceNode (start à 0), pas via <audio>', starts.length===1 && starts[0]===0 && !String(audio.src||'').includes('blob:wa'));
     ok('WA: durée exacte du buffer affichée (ittot 00:40, max 40)', q('#ittot').textContent==='00:40' && +q('#ibar').max===40);
@@ -375,9 +390,9 @@ globalThis.__done = (async () => {
     seekInter(12);
     ok('WA: seek 12 -> source relancée à 12 (offset), itcur 00:12', starts.length===2 && starts[1]===12 && q('#itcur').textContent==='00:12');
     if(audio.onended) audio.onended(); // un onended parasite de <audio> ne doit rien déclencher en mode WA
-    ok('WA: onended de <audio> ignoré (pas de carrousel prématuré)', !q('#carrousel') && interState.node==='s1');
-    waSrc.onended(); // fin réelle du buffer
-    ok('WA: fin du buffer (source.onended) -> carrousel des 2 choix', qa('#carrousel .chitem').length===2);
+    ok('WA: onended de <audio> ignoré (pas d\'avance prématurée)', !q('#carrousel') && interState.node==='s1');
+    waSrc.onended(); // fin réelle du buffer de s1
+    ok('WA: fin du buffer -> enchaînement auto sur f1 (chemin choisi), pas de carrousel', interState.node==='f1' && !q('#carrousel'));
     closeInter();
     ok('WA: closeInter arrête la source et libère le buffer', waActive===false && waSrc===null && waBuf===null && waDone===null);
     window.fetch = realFetch; delete window.AudioContext;
@@ -396,7 +411,7 @@ globalThis.__done = (async () => {
     audio.removeAttribute('src'); audio.onended=null; audio.onerror=null;
     window.fetch = realFetch;
   }
-  // 27. seek arrière AU MOMENT DU CHOIX (nœud terminé, WebAudio) : le nœud est réarmé et rejoué depuis la position choisie
+  // 27. WebAudio pendant la LECTURE du chemin choisi : fin de nœud -> enchaînement auto, seek arrière relance à l'offset, pause mémorise
   {
     const starts=[];
     class FakeSrc{ constructor(){ this.onended=null; } connect(){} start(w,off){ starts.push(off||0); } stop(){} }
@@ -405,23 +420,20 @@ globalThis.__done = (async () => {
     const realFetch=window.fetch;
     window.fetch=()=>Promise.resolve({ ok:true, arrayBuffer: async()=>new ArrayBuffer(8) });
     drive.ready=true; drive.mediaUrl=async id=>'blob:wa-'+id;
-    const epR={ id:'ep-r', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud r, que choisis-tu ?', audioFileId:'R1', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
+    const epR={ id:'ep-r', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud r, que choisis-tu ?', audioFileId:'R1', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', audioFileId:'R2', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
     const sR={ id:'s-r', titre:'R', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epR] };
     openInter(sR, epR);
-    q('[data-testid="inter-play"]').click();
+    q('[data-testid="inter-play"]').click(); // démarre la sélection au début
+    qa('#carrousel .chitem')[0].click(); // choix A -> f1 (FIN) : lecture du chemin [s1, f1] (icône 0 centrée dans le shim)
     await sleep(30);
-    waSrc.onended(); // fin du buffer -> choix affichés
-    ok('WA choix: fin du buffer -> carrousel affiché, lecture arrêtée', qa('#carrousel .chitem').length===2 && interPlaying===false && interState.ep.nodes.s1._ended===true);
+    ok('WA lecture: s1 lancé via WebAudio (start 0)', starts.length===1 && starts[0]===0 && interState.node==='s1');
+    waSrc.onended(); // fin du buffer de s1
+    ok('WA lecture: fin du buffer -> enchaînement auto sur f1 (chemin choisi), pas de carrousel', interState.node==='f1' && !q('#carrousel') && interState.ep.nodes.s1._ended===true);
     const nStarts=starts.length;
-    seekInter(10); // l'utilisateur revient en arrière au moment du choix
-    ok('WA choix: seek arrière -> nœud réarmé, rejoué depuis 10, carrousel masqué', interState.ep.nodes.s1._ended===false && interPlaying===true && starts.length===nStarts+1 && starts[starts.length-1]===10 && !q('#carrousel'));
-    ok('WA choix: barre réinitialisée (ittot 00:40, itcur 00:10, tick actif)', q('#ittot').textContent==='00:40' && q('#itcur').textContent==='00:10' && interTick!=null);
-    waSrc.onended(); // fin du rejeu -> les choix réapparaissent
-    ok('WA choix: fin du rejeu -> carrousel réaffiché', qa('#carrousel .chitem').length===2 && interState.ep.nodes.s1._ended===true);
+    seekInter(10); // retour arrière pendant la lecture de f1
+    ok('WA lecture: seek arrière -> source relancée à 10, nœud courant inchangé', starts.length===nStarts+1 && starts[starts.length-1]===10 && interState.node==='f1' && !q('#carrousel'));
+    ok('WA lecture: barre (ittot 00:40, itcur 00:10, tick actif)', q('#ittot').textContent==='00:40' && q('#itcur').textContent==='00:10' && interTick!=null);
     // pause + seek : offset mémorisé sans relancer la lecture, la reprise part de là
-    q('[data-testid="inter-play"]').click(); // play au moment du choix -> relire depuis le début
-    await sleep(10);
-    ok('WA choix: play au moment du choix -> rejeu depuis 0', starts[starts.length-1]===0 && !q('#carrousel'));
     q('[data-testid="inter-play"]').click(); // pause
     const nS2=starts.length;
     seekInter(5); // seek en pause
@@ -431,19 +443,20 @@ globalThis.__done = (async () => {
     closeInter();
     window.fetch=realFetch; delete window.AudioContext; drive.ready=false;
   }
-  // 28. même comportement en repli <audio> (pas d'AudioContext) : seek arrière au moment du choix -> rejeu depuis la position
+  // 28. repli <audio> (pas d'AudioContext) pendant la lecture : fin du mp3 -> enchaînement auto, seek -> currentTime
   {
     drive.ready=true; drive.mediaUrl=async id=>'blob:fake-'+id;
     const epF={ id:'ep-f', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud f, que choisis-tu ?', audioFileId:'F9', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
     const sF={ id:'s-f', titre:'F', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epF] };
     openInter(sF, epF);
-    q('[data-testid="inter-play"]').click();
+    q('[data-testid="inter-play"]').click(); // démarre la sélection au début
+    qa('#carrousel .chitem')[0].click(); // choix A -> f1 (FIN) : lecture du chemin [s1, f1]
     await sleep(30);
     audio.duration=30; if(audio.onloadedmetadata) audio.onloadedmetadata();
-    audio.currentTime=30; audio.onended(); // fin du mp3 (curseur à la fin) -> choix affichés
-    ok('repli choix: fin <audio> -> carrousel affiché', qa('#carrousel .chitem').length===2 && interState.ep.nodes.s1._ended===true);
+    audio.currentTime=30; audio.onended(); // fin du mp3 de s1
+    ok('repli: fin <audio> -> enchaînement auto sur f1, pas de carrousel', interState.node==='f1' && !q('#carrousel') && interState.ep.nodes.s1._ended===true);
     seekInter(7);
-    ok('repli choix: seek arrière -> currentTime=7, nœud réarmé, lecture relancée, carrousel masqué', audio.currentTime===7 && interState.ep.nodes.s1._ended===false && interPlaying===true && !q('#carrousel'));
+    ok('repli: seek -> currentTime=7, nœud courant inchangé, pas de carrousel', audio.currentTime===7 && interState.node==='f1' && !q('#carrousel'));
     closeInter();
     audio.removeAttribute('src'); audio.onended=null; audio.onerror=null; audio.duration=0;
     drive.ready=false;
@@ -484,12 +497,13 @@ globalThis.__done = (async () => {
     const epD={ id:'ep-d', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud data, que choisis-tu ?', audioFileId:'D1', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
     const sD={ id:'s-d', titre:'D', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epD] };
     openInter(sD, epD);
-    q('[data-testid="inter-play"]').click();
+    q('[data-testid="inter-play"]').click(); // démarre la sélection au début
+    qa('#carrousel .chitem')[0].click(); // choix A -> f1 (FIN) : lecture du chemin [s1, f1]
     await sleep(30);
     ok('data: WA: décodé sans fetch (start à 0), pas de repli <audio>', starts.length===1 && starts[0]===0 && String(audio.src||'').indexOf('data:')!==0);
     ok('data: WA: durée exacte du buffer (ittot 00:40)', q('#ittot').textContent==='00:40' && +q('#ibar').max===40);
     waSrc.onended();
-    ok('data: WA: fin exacte du buffer -> carrousel (pas de fin coupée)', qa('#carrousel .chitem').length===2);
+    ok('data: WA: fin exacte du buffer -> enchaînement auto sur f1 (pas de fin coupée, pas de carrousel)', interState.node==='f1' && !q('#carrousel'));
     closeInter();
     window.fetch=realFetch; delete window.AudioContext; drive.ready=false;
   }

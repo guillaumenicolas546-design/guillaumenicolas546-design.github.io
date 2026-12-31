@@ -1,5 +1,5 @@
 // Service worker : coquille de l'app, HTML en network-first (mises à jour immédiates), médias Drive en réseau d'abord.
-const CACHE = 'histoires-v35';
+const CACHE = 'histoires-v36';
 const SHELL = [
   './',
   'index.html',

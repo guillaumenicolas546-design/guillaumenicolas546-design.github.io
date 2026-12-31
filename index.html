@@ -222,7 +222,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.37</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.38</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -302,7 +302,7 @@ body.nuit #phone{filter:brightness(.75);}
 
   <section class="screen" id="s-inter">
     <div class="topbar">
-      <span style="font-weight:800;font-size:14px;">Histoire à choix (mode interactif)</span>
+      <span style="font-weight:800;font-size:14px;">Histoire à choix — choisis d&apos;abord, écoute ensuite</span>
       <div class="icons">
         <button class="ico xbtn" data-testid="inter-back" title="Quitter" onclick="closeInter()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
@@ -362,7 +362,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.37</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.38</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -464,7 +464,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.37'
+  APP_VERSION: '1.2.38'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -969,11 +969,69 @@ function speakNode(txt, onend){ if(!('speechSynthesis' in window)){ if(onend) se
 
 /* ===================== LECTEUR INTERACTIF ===================== */
 let interState=null, interFrom='s-home', interWaitPlay=false;
+let setupState=null, finTimer=null; // mode « choix au début » (façon Lunii) : setupState={ep,path:[],node,branches,cap,playing,pathIdx}
 function openInter(serie, ep){
   const cur=document.querySelector('.screen.on'); interFrom=cur?cur.id:'s-home';
   interState={serie,ep,node:ep.start||'s1'};
-  carState=null; interWaitPlay=true; // pas de démarrage auto : bouton play requis
+  carState=null; setupState=null; if(finTimer){ clearTimeout(finTimer); finTimer=null; }
+  interWaitPlay=true; // pas de démarrage auto : bouton play requis (geste utilisateur pour l'audio)
   show('s-inter');
+  renderInterIntro();
+}
+function renderInterIntro(){ // écran d'entrée de l'épisode interactif : texte du 1er nœud affiché, attente du play
+  const n=interState.ep.nodes[interState.node]; if(!n) return;
+  const s=interState.serie;
+  const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+(s.gradient?s.gradient[0]:'#4d8dff')+','+(s.gradient?s.gradient[1]:'#262640')+')';
+  $('scene').style.cssText=cov+';min-height:140px;';
+  $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
+  $('ptext').textContent=n.texte; $('ptext').style.display='block'; // sélection au début : le texte du nœud est affiché, la voix ne lit que les libellés des choix
+  const sc=$('scene'); sc.classList.remove('fadein'); void sc.offsetWidth; sc.classList.add('fadein');
+  $('inter-bar').style.display='';
+  $('choix').style.display='block';
+  $('choix').innerHTML=''; // pas de message : on attend le bouton play en silence
+  interPlaying=false; setInterBtn();
+  startInterBar(n.duree||ttsDur(n.texte),'wall');
+}
+/* Mode « choix au début » (façon Lunii, validé par Guillaume le 31/12/2026) : tous les embranchements sont
+   présentés au début (un carrousel par nœud à choix, la voix lit chaque libellé, appui sur l'icône du centre),
+   puis l'histoire se déroule en entier le long du chemin choisi, sans aucune interaction. */
+function startSetup(){ // bouton play : on démarre la sélection des choix
+  if(!interState) return;
+  interWaitPlay=false;
+  const ep=interState.ep;
+  setupState={ep, path:[ep.start||'s1'], node:ep.start||'s1', branches:0, cap:25, playing:false, pathIdx:0};
+  interPlaying=false; setInterBtn();
+  $('inter-bar').style.display='none'; // pas de son pendant la sélection
+  setupStep();
+}
+function setupStep(){ // affiche le nœud courant de la sélection puis avance (carrousel si embranchement, auto sinon)
+  const st=setupState; if(!st || !interState) return;
+  const ep=st.ep, n=ep.nodes[st.node]; if(!n){ finishSetup(); return; }
+  const s=interState.serie;
+  const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+(s.gradient?s.gradient[0]:'#4d8dff')+','+(s.gradient?s.gradient[1]:'#262640')+')';
+  $('scene').style.cssText=cov+';min-height:140px;';
+  $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
+  $('ptext').textContent=n.texte||''; $('ptext').style.display='block';
+  const sc=$('scene'); sc.classList.remove('fadein'); void sc.offsetWidth; sc.classList.add('fadein');
+  $('choix').style.display='block';
+  $('choix').innerHTML='<div class="empty">🎮 Choisis la suite…</div>';
+  if(/FIN\b/.test(n.texte||'')){ finishSetup(); return; } // nœud FIN atteint : la sélection s'arrête là
+  const chs=n.choix||[];
+  if(chs.length>=2 && st.branches<st.cap){ st.branches++; showCarrousel(chs, ch=>{ // embranchement : carrousel présenté, appui au centre = validation
+    if(!setupState) return;
+    setupState.path.push(ch.to); setupState.node=ch.to;
+    setupStep();
+  }); return; }
+  // 0 ou 1 choix, ou plafond de sécurité atteint : on avance tout seul (hasard si plusieurs choix au-delà du plafond)
+  const ch = chs.length===1 ? chs[0] : (chs.length>=2 ? chs[Math.floor(Math.random()*chs.length)] : null);
+  if(ch && ep.nodes[ch.to]){ st.path.push(ch.to); st.node=ch.to; setupStep(); } else finishSetup();
+}
+function finishSetup(){ // tous les choix sont faits : l'histoire va se dérouler en entier, sans interaction
+  const st=setupState; if(!st || !interState) return;
+  st.playing=true; st.pathIdx=0;
+  interState.node=st.path[0];
+  $('ptext').style.display='none'; // lecture : la voix suffit, le texte est masqué
+  $('inter-bar').style.display='';
   renderNode();
 }
 function renderNode(){
@@ -983,20 +1041,14 @@ function renderNode(){
   const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+(s.gradient?s.gradient[0]:'#4d8dff')+','+(s.gradient?s.gradient[1]:'#262640')+')';
   $('scene').style.cssText=cov+';min-height:140px;';
   $('scene').innerHTML = s.coverUrl ? '' : '<span style="font-size:72px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+(s.art||CAT_ART[s.categorie]||'⭐')+'</span>';
-  $('ptext').textContent=n.texte; $('ptext').style.display='none'; // mode choix : la voix suffit, le texte est masqué
+  $('ptext').textContent=n.texte; $('ptext').style.display='none'; // lecture : la voix suffit, le texte est masqué
   const sc=$('scene'); sc.classList.remove('fadein'); void sc.offsetWidth; sc.classList.add('fadein');
   if(/FIN\b/.test(n.texte||'')) markPlayed(interState.ep.id);
   $('inter-bar').style.display='';
   $('choix').style.display='block';
-  if(interWaitPlay){ // épisode choisi : on attend le bouton play
-    $('choix').innerHTML=''; // pas de message : on attend le bouton play en silence
-    interPlaying=false; setInterBtn();
-    startInterBar(n.duree||ttsDur(n.texte),'wall');
-  } else {
-    $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>';
-    interPlaying=true; setInterBtn();
-    playNodeAudio(n);
-  }
+  $('choix').innerHTML='<div class="empty">🎧 écoute l\'histoire…</div>';
+  interPlaying=true; setInterBtn();
+  playNodeAudio(n);
 }
 function rearmInterNode(n){ // le nœud était terminé (choix affichés) : on le réarme pour être rejoué
   n._ended=false; carState=null;
@@ -1015,7 +1067,16 @@ function onNodeEnded(n){
   n._ended=true;
   try{ $('ibar').value=$('ibar').max||100; }catch(e){}
   interPlaying=false; setInterBtn();
-  revealChoices(n);
+  const st=setupState;
+  if(st && st.playing){ // lecture du chemin choisi : enchaînement automatique sur le nœud suivant, aucune interaction
+    if(st.pathIdx+1 < st.path.length){ st.pathIdx++; interState.node=st.path[st.pathIdx]; renderNode(); return; }
+    // dernier nœud (FIN) atteint : l'épisode est terminé, marqué écouté, retour auto à la page précédente
+    markPlayed(interState.ep.id);
+    $('choix').innerHTML='<div class="empty">✨ FIN — l\'histoire est terminée ✨</div>';
+    if(finTimer) clearTimeout(finTimer);
+    finTimer=setTimeout(()=>{ finTimer=null; if(interState) closeInter(); }, 2500);
+    return;
+  }
 }
 /* Carrousel d'icônes (images) défilant de droite à gauche. La voix annonce chaque icône arrêtée au centre. */
 let carState=null;
@@ -1055,9 +1116,8 @@ function presentCar(i){
   carState.idx=i; markCenter(carState.car,i); scrollCarTo(carState.car,i);
   speakNode(carState.items[i].label, ()=>{ setTimeout(()=>presentCar(i+1), 400); });
 }
-function revealChoices(n){
+function showCarrousel(items, onPick){ // carrousel d'icônes présenté pendant la sélection au début ; appui sur l'icône du centre = validation
   const c=$('choix'); c.innerHTML='';
-  const items=n.choix||[];
   const car=document.createElement('div');
   car.className='carrousel'; car.id='carrousel'; car.dataset.testid='carrousel';
   carState={car, items, idx:-1, presenting:true};
@@ -1073,7 +1133,7 @@ function revealChoices(n){
     if(ch.ic && !ch.icDrive && !/^data:|^https?:/.test(ch.ic) && interState && interState.ep && interState.ep._choixUrl){ const ep0=interState.ep; ep0._choixUrl(ch.ic).then(u=>{ if(u){ ch.icDrive=u; const im=b.querySelector('img'); if(im&&b.isConnected) im.src=u; } }).catch(()=>{}); } // image de choix résolue à la volée depuis Drive, puis branchée sur la tuile
     b.onclick=()=>{
       if(!carState || !carState.car.isConnected) return;
-      if(i===centerIndex(carState.car)){ const to=ch.to; carState=null; interWaitPlay=false; interState.node=to; renderNode(); }
+      if(i===centerIndex(carState.car)){ carState=null; onPick(ch); } // icône centrée validée
       else scrollCarTo(carState.car,i);
     };
     car.appendChild(b);
@@ -1146,7 +1206,7 @@ function seekInter(v){
 function setInterBtn(){ const b=$('ibtn'); if(!b) return; b.className=interPlaying?'pause':'play'; $('iicon').innerHTML=interPlaying?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>'; }
 function toggleInterPlay(){
   if(!interState) return;
-  if(interWaitPlay){ interWaitPlay=false; interPlaying=true; setInterBtn(); const n0=interState.ep.nodes[interState.node]; if(n0) playNodeAudio(n0); return; } // premier appui sur play : on lance le nœud
+  if(interWaitPlay){ startSetup(); return; } // premier appui sur play : on démarre la sélection des choix au début (façon Lunii), puis la lecture enchaîne
   interPlaying=!interPlaying; setInterBtn();
   if(!interPlaying){ // pause : le son est coupé, le curseur figé (voir interTickFn)
     if(waActive) waPause(); // WebAudio : source stoppée, offset conservé
@@ -1219,7 +1279,7 @@ function playNodeAudio(n){
   speakNode(n.texte, done);
   startInterBar(ttsDur(n.texte),'tts');
 }
-function closeInter(){ waStop(); waDone=null; waBuf=null; waPending=null; mediaDur=0; try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} try{ audio.onended=null; audio.onerror=null; audio.pause(); audio.currentTime=0; }catch(e){} interPlaying=false; carState=null; stopInterBar(); show(interFrom==='s-inter'||!interFrom?'s-home':interFrom); }
+function closeInter(){ waStop(); waDone=null; waBuf=null; waPending=null; mediaDur=0; try{speechSynthesis&&speechSynthesis.cancel();}catch(e){} try{ audio.onended=null; audio.onerror=null; audio.pause(); audio.currentTime=0; }catch(e){} interPlaying=false; carState=null; setupState=null; if(finTimer){ clearTimeout(finTimer); finTimer=null; } stopInterBar(); show(interFrom==='s-inter'||!interFrom?'s-home':interFrom); }
 
 /* ===================== MINUTEUR ===================== */
 const IH=44; let selH=1, selM=30, timerTarget=null, timerFromHome=false;
