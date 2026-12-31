@@ -448,5 +448,28 @@ globalThis.__done = (async () => {
     audio.removeAttribute('src'); audio.onended=null; audio.onerror=null; audio.duration=0;
     drive.ready=false;
   }
+
+  // 25. correctifs 1.2.35 : appdata lisible (spaces=appDataFolder), lastError remis à zéro après succès, compteur d'éléments ignorés, erreur cache covers remontée
+  ok('appdata : spaces=appDataFolder sur les requêtes appdata (loadAppData, syncAppData x2, sonde diag)', (__html.match(/spaces=appDataFolder/g)||[]).length >= 4);
+  ok('getJson accepte un paramètre spaces (lecture des fichiers de l\'appDataFolder)', /async getJson\(fileId, ?spaces\)/.test(__html));
+  ok('loadAppData lit profiles/settings avec appDataFolder', __html.indexOf("getJson(pj.id,'appDataFolder')")>=0 && __html.indexOf("getJson(sj.id,'appDataFolder')")>=0);
+  ok('loadSeries compte les éléments ignorés (lastIgnored + lastIgnoredFirst)', __html.indexOf('this.lastIgnored=ignored')>=0 && (__html.match(/ignFirst\.push/g)||[]).length>=2);
+  ok('handleToken : lastError effacé après chargement réussi (sauf panne appdata de la session)', __html.indexOf("indexOf('loadAppData:')!==0) S.lastError=null")>=0);
+  ok('handleToken : éléments ignorés -> lastError loadSeries signalé', __html.indexOf("S.lastError='loadSeries: '+drive.lastIgnored")>=0);
+  ok('cachePut remonte son erreur dans coverCacheErr', __html.indexOf('coverCacheErr=String')>=0);
+  ok('diag affiche cover cache err', __html.indexOf('cover cache err :')>=0);
+  {
+    const ral=drive.loadAppData, rls=drive.loadSeries, rsy=drive.syncAppData;
+    drive.loadAppData=async()=>{}; drive.syncAppData=async()=>{};
+    drive.loadSeries=async()=>{ drive.lastIgnored=0; drive.lastIgnoredFirst=[]; return [{ id:'s-ok2', titre:'Série OK2', categorie:'aventure', age:2, episodes:[] }]; };
+    S.lastError='vieille erreur bidon';
+    const ht2=await handleToken({access_token:'tok-t2'}, true);
+    ok('fonctionnel : handleToken réussi -> lastError remis à null', ht2===true && S.lastError===null);
+    drive.loadSeries=async()=>{ drive.lastIgnored=2; drive.lastIgnoredFirst=['ep-09: Drive 500']; return [{ id:'s-ok3', titre:'Série OK3', categorie:'aventure', age:2, episodes:[] }]; };
+    const ht3=await handleToken({access_token:'tok-t3'}, true);
+    ok('fonctionnel : 2 éléments ignorés -> lastError « loadSeries: 2 … »', ht3===true && String(S.lastError||'').indexOf('loadSeries: 2')===0);
+    drive.loadAppData=ral; drive.loadSeries=rls; drive.syncAppData=rsy; drive.lastIgnored=0; drive.lastIgnoredFirst=[];
+    S.lastError=null; S.series=DEMO_SERIES; save(); renderCats(); renderCars(); drive.ready=false;
+  }
   return R;
 })();

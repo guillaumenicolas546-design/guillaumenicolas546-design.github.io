@@ -33,8 +33,10 @@ const MACH_COVER = '1byCbnRUC1vZTC6a65cOeqn2OrhpR5pDn';
 const MACH_S1 = '1HsIJKzf-f6T594dByg84mxF-G6KP1fmz';
 const MACH_EP1 = '1MZOp7naxizQEzmJUlZMHyAwaSs3rtMzR';
 const MACH_META = '1MQATHYWYo-GIijXlUfLE33nLbHoncGJa';
+const AD_PROFILES = 'AD_PROFILES', AD_SETTINGS = 'AD_SETTINGS';
 const kids = {
   root: [ { id: HID, name: 'Histoires', mimeType: FOLDER } ],
+  appdata: [ { id: AD_PROFILES, name: 'profiles.json', mimeType: 'application/json' }, { id: AD_SETTINGS, name: 'settings.json', mimeType: 'application/json' } ],
   [HID]: [
     { id: LYA, name: 'lya-et-meme', mimeType: FOLDER },
     { id: MACHINE, name: 'lya-et-la-machine-a-merveilles', mimeType: FOLDER },
@@ -66,6 +68,8 @@ const kids = {
   ],
 };
 const texts = {
+  [AD_PROFILES]: JSON.stringify({ profiles: [ { id: 'testeur', name: 'Testeur', age: 5, av: 'cat' } ], pin: '4321' }),
+  [AD_SETTINGS]: JSON.stringify({ settings: { testeur: { antizap: 'off', timer: 60 } } }),
   [LYA_SJ]: JSON.stringify({ id: 'lya-et-meme', titre: 'Lya et Mémé', categorie: 'aventure', age: 2, interactif: true, art: '🌲', gradient: ['#40916c', '#1b4332'], resume: 'Forêt de Varades.', saisons: [{ num: 1, titre: 'La forêt de Varades' }] }),
   [MACH_SJ]: JSON.stringify({ id: 'lya-machine', titre: 'Lya et la machine à merveilles', categorie: 'bricolo', age: 4, interactif: true }),
   [LYA_META]: JSON.stringify({ num: 1, label: 'S1:E1', titre: 'Le secret de la forêt', type: 'interactif', start: 's1', nodes: {
@@ -89,6 +93,8 @@ function fakeFetch(url) {
   if (!u.origin.includes('googleapis.com')) return send(true, 200, {});
   if (u.pathname.startsWith('/drive/v3/files/') && u.searchParams.get('alt') === 'media') {
     const id = u.pathname.split('/').pop();
+    const sp0 = u.searchParams.get('spaces') || '';
+    if ((id === AD_PROFILES || id === AD_SETTINGS) && sp0 !== 'appDataFolder') return send(false, 404, { error: { message: 'File not found: ' + id } });
     if (texts[id]) return send(true, 200, texts[id]);
     return send(true, 200, null, 'image/jpeg'); // cover.jpg etc : contenu binaire quelconque
   }
@@ -100,6 +106,8 @@ function fakeFetch(url) {
     if (/\btitle\b|view_url/.test(fields)) return send(false, 400, { error: { message: 'Invalid field selection' } });
     let files = [];
     const pm = q.match(/'([^']+)' in parents/);
+    const spaces = u.searchParams.get('spaces') || '';
+    if (pm && pm[1] === 'appdata' && spaces !== 'appDataFolder') return send(false, 404, { error: { message: 'File not found: appdata.' } });
     if (pm) files = kids[pm[1]] || [];
     const nm = q.match(/name='([^']*)'/);
     if (nm) files = files.filter(f => f.name === nm[1]);
@@ -173,6 +181,17 @@ globalThis.__done = (async () => {
   R.push(['choix conservés', !!ep && !!ep.nodes.s1.choix && ep.nodes.s1.choix[0].to === 'f1']);
   const mach = series && series.find(s => s.titre && s.titre.includes('machine'));
   R.push(['2e série chargée aussi', !!mach]);
+  let e404 = false;
+  try { await drive.api('files?q=' + encodeURIComponent("'appdata' in parents and trashed=false") + '&fields=files(id,name)'); } catch (e) { e404 = /404/.test(String(e && e.message)); }
+  R.push(['appdata sans spaces -> Drive 404 (comportement réel émulé)', e404]);
+  const l0 = await drive.apiList('files?q=' + encodeURIComponent("'appdata' in parents and trashed=false") + '&fields=files(id,name)');
+  R.push(['apiList tolère le 404 appdata -> liste vide', !!l0 && Array.isArray(l0.files) && l0.files.length === 0]);
+  const l1 = await drive.apiList('files?q=' + encodeURIComponent("'appdata' in parents and trashed=false") + '&fields=files(id,name)' + '&spaces=appDataFolder');
+  R.push(['appdata avec spaces=appDataFolder -> 2 fichiers', !!l1 && l1.files && l1.files.length === 2]);
+  S.pin = null; S.profiles = [];
+  await drive.loadAppData();
+  R.push(['loadAppData charge profiles + pin via appDataFolder', S.pin === '4321' && Array.isArray(S.profiles) && S.profiles[0] && S.profiles[0].name === 'Testeur']);
+  R.push(['loadSeries renseigne lastIgnored=0', drive.lastIgnored === 0]);
   return R;
 })();
 `;
