@@ -21,6 +21,7 @@ const sandbox = {
   URL, Promise, JSON, Math, Date, RegExp, Error, TypeError, RangeError, String, Number, Boolean,
   Array, Object, Map, Set, WeakMap, Proxy, Reflect, Symbol,
   parseInt, parseFloat, isNaN, isFinite, encodeURIComponent, decodeURIComponent, escape, unescape,
+  atob: (b) => Buffer.from(b, 'base64').toString('binary'), btoa: (b) => Buffer.from(b, 'binary').toString('base64'),
   location: { protocol: 'https:', reload(){} },
   navigator: {}, // pas de serviceWorker : comme dans un iframe restreint
   localStorage: process.env.SMOKE_LS === 'ok'

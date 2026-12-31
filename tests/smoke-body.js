@@ -471,5 +471,27 @@ globalThis.__done = (async () => {
     drive.loadAppData=ral; drive.loadSeries=rls; drive.syncAppData=rsy; drive.lastIgnored=0; drive.lastIgnoredFirst=[];
     S.lastError=null; S.series=DEMO_SERIES; save(); renderCats(); renderCars(); drive.ready=false;
   }
+  // 29. production : mediaUrl renvoie une data: URL et fetch(data:) est refusé par Chrome -> waLoad décode le base64 directement
+  {
+    const starts=[];
+    class FakeSrc{ constructor(){ this.onended=null; } connect(){} start(w,off){ starts.push(off||0); } stop(){} }
+    class FakeAC{ constructor(){ this.state='running'; this.currentTime=0; this.destination={}; } resume(){ return Promise.resolve(); } createBufferSource(){ return new FakeSrc(); } decodeAudioData(ab,ok){ ok({ duration:40, _len: ab.byteLength }); } }
+    window.AudioContext=FakeAC; waCtx=null;
+    const realFetch=window.fetch;
+    window.fetch=(u)=>{ if(String(u).indexOf('data:')===0) return Promise.reject(new Error('data: non fetchable (Chrome)')); return Promise.resolve({ ok:true, arrayBuffer: async()=>new ArrayBuffer(8) }); };
+    drive.ready=true;
+    drive.mediaUrl=async id=>'data:audio/mpeg;base64,'+btoa('FAKEMP3FAKEMP3FAKEMP3');
+    const epD={ id:'ep-d', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud data, que choisis-tu ?', audioFileId:'D1', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
+    const sD={ id:'s-d', titre:'D', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epD] };
+    openInter(sD, epD);
+    q('[data-testid="inter-play"]').click();
+    await sleep(30);
+    ok('data: WA: décodé sans fetch (start à 0), pas de repli <audio>', starts.length===1 && starts[0]===0 && String(audio.src||'').indexOf('data:')!==0);
+    ok('data: WA: durée exacte du buffer (ittot 00:40)', q('#ittot').textContent==='00:40' && +q('#ibar').max===40);
+    waSrc.onended();
+    ok('data: WA: fin exacte du buffer -> carrousel (pas de fin coupée)', qa('#carrousel .chitem').length===2);
+    closeInter();
+    window.fetch=realFetch; delete window.AudioContext; drive.ready=false;
+  }
   return R;
 })();

@@ -222,7 +222,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.35</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.36</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -362,7 +362,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.35</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.36</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -464,7 +464,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.35'
+  APP_VERSION: '1.2.36'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -825,7 +825,12 @@ function waStop(){ if(waSrc){ try{ waSrc.onended=null; waSrc.stop(); }catch(e){}
 function waStart(off){ const c=waAC(); if(!c||!waBuf||!(waBuf.duration>0)) return false; waStop(); try{ const s=c.createBufferSource(); s.buffer=waBuf; s.connect(c.destination); waSrc=s; waActive=true; waPending=null; waOff=Math.max(0,Math.min(off||0,waBuf.duration)); waT0=c.currentTime; s.onended=()=>{ if(waSrc===s){ waSrc=null; waActive=false; if(waDone) waDone(); } }; s.start(0,waOff); return true; }catch(e){ waActive=false; return false; } }
 function waPause(){ if(waActive) waOff=waPos(); waStop(); }
 function waPos(){ const c=waAC(); if(waActive&&waBuf&&c) return Math.min(waBuf.duration, waOff+(c.currentTime-waT0)); return waOff; }
-function waLoad(u){ return fetch(u).then(r=>{ if(!r||!r.ok||!r.arrayBuffer) throw new Error('fetch audio'); return r.arrayBuffer(); }).then(ab=>new Promise((res,rej)=>{ const c=waAC(); if(!c) return rej(new Error('pas d AudioContext')); try{ c.decodeAudioData(ab.slice(0), b=>res(b), e=>rej(e||new Error('decode'))); }catch(e){ rej(e); } })); }
+function waDecode(ab){ return new Promise((res,rej)=>{ const c=waAC(); if(!c) return rej(new Error('pas d AudioContext')); try{ c.decodeAudioData(ab.slice(0), b=>res(b), e=>rej(e||new Error('decode'))); }catch(e){ rej(e); } }); }
+function dataUrlToAB(u){ const i=u.indexOf(','); const bin=atob(u.slice(i+1)); const ab=new ArrayBuffer(bin.length); const v=new Uint8Array(ab); for(let k=0;k<bin.length;k++) v[k]=bin.charCodeAt(k); return ab; }
+function waLoad(u){ // mediaUrl renvoie une data: URL en production : fetch(data:) est refusé par Chrome -> décodage direct du base64, sinon fetch classique
+  if(typeof u==='string' && u.slice(0,5)==='data:'){ try{ return waDecode(dataUrlToAB(u)); }catch(e){ return Promise.reject(e); } }
+  return fetch(u).then(r=>{ if(!r||!r.ok||!r.arrayBuffer) throw new Error('fetch audio'); return r.arrayBuffer(); }).then(ab=>waDecode(ab));
+}
 function unlockAudio(){
   try{
     if(audio._unlocked) return; audio._unlocked=true;
