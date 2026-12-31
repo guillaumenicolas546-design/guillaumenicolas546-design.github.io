@@ -440,7 +440,7 @@ globalThis.__done = (async () => {
     q('[data-testid="inter-play"]').click();
     await sleep(30);
     audio.duration=30; if(audio.onloadedmetadata) audio.onloadedmetadata();
-    audio.onended(); // fin du mp3 -> choix affichés
+    audio.currentTime=30; audio.onended(); // fin du mp3 (curseur à la fin) -> choix affichés
     ok('repli choix: fin <audio> -> carrousel affiché', qa('#carrousel .chitem').length===2 && interState.ep.nodes.s1._ended===true);
     seekInter(7);
     ok('repli choix: seek arrière -> currentTime=7, nœud réarmé, lecture relancée, carrousel masqué', audio.currentTime===7 && interState.ep.nodes.s1._ended===false && interPlaying===true && !q('#carrousel'));
@@ -492,6 +492,45 @@ globalThis.__done = (async () => {
     ok('data: WA: fin exacte du buffer -> carrousel (pas de fin coupée)', qa('#carrousel .chitem').length===2);
     closeInter();
     window.fetch=realFetch; delete window.AudioContext; drive.ready=false;
+  }
+  // 30. correctifs 1.2.37 : durée mp3 parsée (VBR sans Xing), fin <audio> protégée contre les fins prématurées, images de choix résolues depuis Drive
+  {
+    // mp3Dur : mp3 MPEG2 synthétique (64 kbps, 22050 Hz, 100 frames de 208 octets) -> 100*576/22050 ~ 2,612 s
+    const fr=208, nF=100; const buf=new ArrayBuffer(4+fr*nF); const v=new Uint8Array(buf);
+    for(let i=0;i<nF;i++){ const o=4+i*fr; v[o]=0xFF; v[o+1]=0xF3; v[o+2]=0x80; v[o+3]=0x00; } // bri=8 -> 64 kbps, frame = 208 o
+    const dExp=nF*576/22050;
+    const dGot=mp3Dur(buf);
+    ok('mp3Dur: 100 frames MPEG2 64k/22050 -> ~2,612 s', Math.abs(dGot-dExp)<0.01);
+    ok('mp3Dur: buffer sans frames valides -> 0', mp3Dur(new ArrayBuffer(50))===0);
+    // waLoad data: avec décodage KO -> {buf:null, fileDur parsée} (repli <audio> avec la bonne durée)
+    class FakeACKO{ constructor(){ this.state='running'; this.currentTime=0; this.destination={}; } resume(){ return Promise.resolve(); } createBufferSource(){ return {connect(){},start(){},stop(){},onended:null}; } decodeAudioData(ab,ok,err){ err(new Error('decode KO')); } }
+    window.AudioContext=FakeACKO; waCtx=null;
+    const b64=btoa(String.fromCharCode.apply(null, Array.from(new Uint8Array(buf))));
+    const r=await waLoad('data:audio/mpeg;base64,'+b64);
+    ok('waLoad data: + decode KO -> buf null, fileDur parsée ~2,612 s', r.buf===null && Math.abs(r.fileDur-dExp)<0.01);
+    delete window.AudioContext; waCtx=null;
+    // playAudioHtml : fin prématurée protégée (relance), vraie fin acceptée (done une fois), mediaDur posée depuis fileDur
+    let doneN=0; const done=()=>{ doneN++; };
+    mediaDur=0; audio.removeAttribute('src'); audio.onended=null; audio.onerror=null; audio.onloadedmetadata=null; audio.readyState=4; audio.ended=false; audio.duration=0; audio.currentTime=0;
+    let plays=0; const realPlay=audio.play.bind(audio); audio.play=()=>{ plays++; return Promise.resolve(); };
+    playAudioHtml('data:audio/mpeg;base64,AAAA', 'texte repli', done, null, null, 2.6122);
+    ok('playAudioHtml: mediaDur posée depuis fileDur (2,6122 s)', mediaDur===2.6122);
+    audio.currentTime=1.0; audio.onended();
+    ok('playAudioHtml: onended prématuré (1,0 s < 2,01 s) -> pas de done, relecture relancée', doneN===0 && plays===2);
+    audio.currentTime=2.55; audio.onended();
+    ok('playAudioHtml: onended à la vraie fin (2,55 s) -> done appelé une seule fois', doneN===1);
+    audio.play=realPlay; mediaDur=0; audio.removeAttribute('src'); audio.onended=null; audio.onerror=null; audio.onloadedmetadata=null;
+    // icSrc / _choixUrl : image de choix résolue à la volée depuis le dossier Drive "choix" (épisode, sinon saison)
+    ok('icSrc: icDrive prioritaire sur le chemin relatif', icSrc({ic:'choix/foret.jpg', icDrive:'data:image/jpeg;base64,QQ'})==='data:image/jpeg;base64,QQ');
+    const rl=drive.listChildren, rg=drive.getJson, rm=drive.mediaUrl;
+    drive.listChildren=async id=> id==='EP'? [{name:'meta.json',id:'M'},{name:'audio',id:'AU',mimeType:'application/vnd.google-apps.folder'}] : id==='AU'? [] : id==='SAISON'? [{name:'choix',id:'CH',mimeType:'application/vnd.google-apps.folder'}] : id==='CH'? [{name:'foret.jpg',id:'F1'},{name:'mare.jpg',id:'F2'}] : [];
+    drive.getJson=async()=>({ titre:'Ep T', type:'interactif', start:'s1', nodes:{ s1:{ texte:'x', audio:'audio/a.mp3', choix:[{label:'Forêt', ic:'choix/foret.jpg', to:'f'}] }, f:{ texte:'FIN', choix:[] } } });
+    drive.mediaUrl=async id=> 'data:image/jpeg;base64,ID'+id;
+    const meta=await drive.loadEpisode({id:'EP',name:'ep-99'}, 'SAISON');
+    ok('loadEpisode: résolveur _choixUrl branché via le dossier choix de la SAISON (pas de dossier choix dans l\'épisode)', typeof meta._choixUrl==='function');
+    const u1=await meta._choixUrl('choix/foret.jpg');
+    ok('_choixUrl: foret.jpg -> mediaUrl(F1), mis en cache, inconnu -> null', u1==='data:image/jpeg;base64,IDF1' && (await meta._choixUrl('choix/foret.jpg'))===u1 && (await meta._choixUrl('choix/inconnu.jpg'))===null);
+    drive.listChildren=rl; drive.getJson=rg; drive.mediaUrl=rm;
   }
   return R;
 })();
