@@ -34,12 +34,16 @@ globalThis.__done = (async () => {
   ok('3 séries visibles à 7 ans', qa('#car-series .tile').length === 3);
   ok('tuile Lya avec badge à choix et dès 4 ans', tileOf('lya-machine').textContent.includes('à choix') && tileOf('lya-machine').textContent.includes('4 ans'));
 
-  // 2. bouton robot : mode choix filtre les tuiles
+  // 2. bouton robot : cycle à 3 états (écoute simple -> composer d'abord -> au fil de l'eau)
+  ok('robot: état initial = écoute simple (off)', S.interMode === 'off' && !document.body.classList.contains('inter'));
   q('[data-testid="btn-inter"]').click();
-  ok('bascule mode interactif (classe body)', document.body.classList.contains('inter'));
+  ok('robot -> composer d\'abord (défaut : classe body inter + bouton vert)', S.interMode === 'upfront' && document.body.classList.contains('inter') && q('#btn-inter').classList.contains('inter-on') && !q('#btn-inter').classList.contains('inter-onfly'));
   ok('mode choix: seule l\'histoire à choix reste visible', qa('#car-series .tile').length === 1 && !!tileOf('lya-machine') && !tileOf('petites-betes'));
   q('[data-testid="btn-inter"]').click();
-  ok('retrait du mode interactif: 3 tuiles de retour', qa('#car-series .tile').length === 3 && !document.body.classList.contains('inter'));
+  ok('robot -> au fil de l\'eau (bouton accent, toujours classe inter, tuiles filtrées pareil)', S.interMode === 'onfly' && document.body.classList.contains('inter') && q('#btn-inter').classList.contains('inter-onfly') && qa('#car-series .tile').length === 1);
+  q('[data-testid="btn-inter"]').click();
+  ok('robot -> retour écoute simple: 3 tuiles de retour, classe body retirée', S.interMode === 'off' && qa('#car-series .tile').length === 3 && !document.body.classList.contains('inter'));
+  ok('migration ancien booléen S.inter -> interMode', (() => { const keep = S.interMode; delete S.interMode; S.inter = true; normalizeInterMode(S); const r1 = S.interMode === 'upfront' && S.inter === undefined; delete S.interMode; S.inter = false; normalizeInterMode(S); const r2 = S.interMode === 'off'; S.interMode = keep; return r1 && r2; })());
 
   // 3. filtre catégorie bricolo
   q('[data-testid="cat-bricolo"]').click();
@@ -124,7 +128,9 @@ globalThis.__done = (async () => {
   ok("re-cliquer un épisode rouvre l'histoire : on re-choisit tout depuis le début (rien de sauvegardé)", q('#s-inter').classList.contains('on') && interWaitPlay === true && setupState === null);
   q('[data-testid="inter-back"]').click();
   ok('quitter -> retour à la page série', q('#s-serie').classList.contains('on'));
-  q('[data-testid="btn-inter"]').click(); // retour mode écoute simple
+  q('[data-testid="btn-inter"]').click(); // upfront -> onfly
+  q('[data-testid="btn-inter"]').click(); // onfly -> écoute simple
+  ok('robot: cycle upfront -> onfly -> off (2 clics)', S.interMode === 'off' && !document.body.classList.contains('inter'));
 
   // 4c. câblage audio réel (chemin Drive audioFileId) en mode choix-au-début : sélection d'abord, lecture enchaînée ensuite
   drive.ready = true;
@@ -133,6 +139,7 @@ globalThis.__done = (async () => {
     s1: { texte: 'Nœud test, que choisis-tu ?', audio: 'audio/s1.mp3', audioFileId: 'F1', choix: [{ label: 'Une cabane', to: 'f1' }, { label: 'Une voiture', to: 'f2' }] },
     f1: { texte: 'FIN cabane', choix: [] }, f2: { texte: 'FIN voiture', choix: [] } } };
   const sT = { id: 's-test', titre: 'Test', categorie: 'bricolo', age: 4, interactif: true, gradient: ['#123456', '#654321'], episodes: [epT] };
+  S.interMode = 'upfront'; syncInterUI();
   openInter(sT, epT);
   ok('pas de lecture auto à l\'ouverture (attente du play)', interWaitPlay === true && interPlaying === false && String(audio.src||'').indexOf('blob:') !== 0);
   q('[data-testid="inter-play"]').click(); // démarre la sélection au début
@@ -148,6 +155,30 @@ globalThis.__done = (async () => {
   ok('après FIN -> écran interactif fermé automatiquement', !q('#s-inter').classList.contains('on'));
   closeInter();
   drive.ready = false;
+
+  // 4c-bis. mode « au fil de l'eau » (robot : 2e état) : les choix sont proposés à la fin de chaque nœud
+  S.interMode = 'onfly'; syncInterUI();
+  {
+    const sL = S.series.find(s => s.id === 'lya-machine'); const epL = sL.episodes[0];
+    openInter(sL, epL);
+    ok('onfly: écran ouvert, attente du play, titre « au fil de l\u2019eau », aucun texte affiché', q('#s-inter').classList.contains('on') && interWaitPlay === true && q('#inter-title').textContent.includes('fil de l\u2019eau') && q('#ptext').style.display === 'none');
+    q('[data-testid="inter-play"]').click();
+    ok('onfly: play lance la lecture directe du 1er nœud (pas de sélection upfront)', setupState === null && interState.node === 's1' && interPlaying === true && !q('#carrousel'));
+    onNodeEnded(interState.ep.nodes.s1); // fin de la voix de s1
+    ok('onfly: fin de s1 -> carrousel des 3 choix proposé, lecture en pause', qa('#carrousel .chitem').length === 3 && interPlaying === false && interState.node === 's1');
+    qa('#carrousel .chitem')[0].click(); // « Une cabane » -> a1
+    ok('onfly: choix cabane -> lecture de a1, carrousel refermé', interState.node === 'a1' && interPlaying === true && !q('#carrousel'));
+    onNodeEnded(interState.ep.nodes.a1);
+    ok('onfly: fin de a1 -> carrousel des 2 choix', qa('#carrousel .chitem').length === 2);
+    qa('#carrousel .chitem')[0].click(); // « Une fenêtre ronde » -> a2
+    onNodeEnded(interState.ep.nodes.a2); // a2 n'a qu'un seul choix -> enchaînement auto
+    ok('onfly: nœud à 1 seul choix -> avance tout seul sur fin1', interState.node === 'fin1' && !q('#carrousel'));
+    onNodeEnded(interState.ep.nodes.fin1); // nœud FIN
+    ok('onfly: nœud FIN -> message FIN, lecture arrêtée', q('#choix').textContent.includes('FIN') && interPlaying === false);
+    await sleep(2700);
+    ok('onfly: après FIN -> écran interactif fermé automatiquement', !q('#s-inter').classList.contains('on'));
+  }
+  S.interMode = 'off'; syncInterUI(); renderCars();
 
   // 4d. handleToken résilient : un échec de loadAppData (ex. scope appdata refusé -> Drive 403) ne doit pas empêcher loadSeries
   const realLoadAppData = drive.loadAppData, realLoadSeries = drive.loadSeries, realSync = drive.syncAppData;
@@ -378,6 +409,7 @@ globalThis.__done = (async () => {
     drive.mediaUrl = async id => 'blob:wa-' + id;
     const epW = { id:'ep-w', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud wa, que choisis-tu ?', audioFileId:'W1', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
     const sW = { id:'s-w', titre:'W', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epW] };
+    S.interMode = 'upfront';
     openInter(sW, epW);
     q('[data-testid="inter-play"]').click(); // démarre la sélection au début
     ok('WA setup: carrousel des 2 choix AVANT la lecture (aucun start)', qa('#carrousel .chitem').length===2 && starts.length===0);
@@ -422,6 +454,7 @@ globalThis.__done = (async () => {
     drive.ready=true; drive.mediaUrl=async id=>'blob:wa-'+id;
     const epR={ id:'ep-r', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud r, que choisis-tu ?', audioFileId:'R1', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', audioFileId:'R2', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
     const sR={ id:'s-r', titre:'R', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epR] };
+    S.interMode = 'upfront';
     openInter(sR, epR);
     q('[data-testid="inter-play"]').click(); // démarre la sélection au début
     qa('#carrousel .chitem')[0].click(); // choix A -> f1 (FIN) : lecture du chemin [s1, f1] (icône 0 centrée dans le shim)
@@ -448,6 +481,7 @@ globalThis.__done = (async () => {
     drive.ready=true; drive.mediaUrl=async id=>'blob:fake-'+id;
     const epF={ id:'ep-f', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud f, que choisis-tu ?', audioFileId:'F9', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
     const sF={ id:'s-f', titre:'F', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epF] };
+    S.interMode = 'upfront';
     openInter(sF, epF);
     q('[data-testid="inter-play"]').click(); // démarre la sélection au début
     qa('#carrousel .chitem')[0].click(); // choix A -> f1 (FIN) : lecture du chemin [s1, f1]
@@ -496,6 +530,7 @@ globalThis.__done = (async () => {
     drive.mediaUrl=async id=>'data:audio/mpeg;base64,'+btoa('FAKEMP3FAKEMP3FAKEMP3');
     const epD={ id:'ep-d', type:'interactif', start:'s1', nodes:{ s1:{ texte:'Nœud data, que choisis-tu ?', audioFileId:'D1', choix:[{label:'A',to:'f1'},{label:'B',to:'f2'}] }, f1:{ texte:'FIN A', choix:[] }, f2:{ texte:'FIN B', choix:[] } } };
     const sD={ id:'s-d', titre:'D', categorie:'bricolo', age:4, interactif:true, gradient:['#111','#222'], episodes:[epD] };
+    S.interMode = 'upfront';
     openInter(sD, epD);
     q('[data-testid="inter-play"]').click(); // démarre la sélection au début
     qa('#carrousel .chitem')[0].click(); // choix A -> f1 (FIN) : lecture du chemin [s1, f1]

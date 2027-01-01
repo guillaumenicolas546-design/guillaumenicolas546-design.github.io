@@ -27,6 +27,7 @@ h2{font-size:15px;font-weight:700;margin:18px 0 10px;color:#e8e8f5;}
 .ico{width:40px;height:40px;border-radius:50%;background:#3a3a5c;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;flex:0 0 40px;}
 .ico.yellow{background:var(--accent);}
 .ico.inter-on{background:var(--green);}
+.ico.inter-onfly{background:var(--accent);}
 .ico svg{width:20px;height:20px;}
 .checkline{display:flex;align-items:center;gap:10px;font-size:14px;margin:8px 0 18px;cursor:pointer;}
 .checkline .box{width:20px;height:20px;border:2px solid #6a6a8f;border-radius:4px;display:inline-block;}
@@ -222,7 +223,7 @@ body.nuit #phone{filter:brightness(.75);}
     <p class="sub" style="text-align:center;">Vers quel espace souhaites-tu aller ?</p>
     <label class="checkline" id="guide"><span class="box"></span> Mode Guidé (écran épinglé)</label>
     <div class="pgrid" id="pgrid"></div>
-    <div class="ver" id="ver-label2">Labistoire — version 1.2.39</div>
+    <div class="ver" id="ver-label2">Labistoire — version 1.2.40</div>
   </section>
 
   <section class="screen" id="s-prof">
@@ -302,7 +303,7 @@ body.nuit #phone{filter:brightness(.75);}
 
   <section class="screen" id="s-inter">
     <div class="topbar">
-      <span style="font-weight:800;font-size:14px;">Histoire à choix — choisis d&apos;abord, écoute ensuite</span>
+      <span style="font-weight:800;font-size:14px;" id="inter-title">Histoire à choix — choisis d&apos;abord, écoute ensuite</span>
       <div class="icons">
         <button class="ico xbtn" data-testid="inter-back" title="Quitter" onclick="closeInter()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
@@ -362,7 +363,7 @@ body.nuit #phone{filter:brightness(.75);}
     <div class="set" id="row-diag" data-testid="set-diag" onclick="show('s-diag'); runDiag()"><span class="ic" style="background:#4d8dff;"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8h.01M12 11v6" stroke-linecap="round"/></svg></span>
       <span class="tx"><b>Diagnostic</b><span id="diag-sub">État de la connexion, du cache et du Drive</span></span><span class="chev">›</span></div>
     <button class="disc" id="btn-deco" style="display:none;" onclick="disconnectGoogle()">Se déconnecter</button>
-    <div class="ver" id="ver-label">Labistoire — version 1.2.39</div>
+    <div class="ver" id="ver-label">Labistoire — version 1.2.40</div>
   </section>
 
   <section class="screen" id="s-diag">
@@ -464,7 +465,7 @@ const CONFIG = {
   CLIENT_ID: '739170866591-il5g81kiklm47s9t5di5bmotlplp361o.apps.googleusercontent.com',
   SCOPES: 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.appdata',
   HISTOIRES_FOLDER: 'Histoires',
-  APP_VERSION: '1.2.39'
+  APP_VERSION: '1.2.40'
 };
 const DEMO = !CONFIG.CLIENT_ID; // sans CLIENT_ID : mode démo hors ligne (données locales)
 
@@ -522,14 +523,17 @@ async function cachePut(key,val){ try{ if(!window.caches) return; const c=await 
 async function persistCovers(){ const jobs=[]; (S.series||[]).forEach(s=>{ if(!s) return; if(mediaKeep(s.coverUrl)) jobs.push(cachePut('serie:'+s.id, s.coverUrl)); (s.saisons||[]).forEach(sa=>{ if(sa && mediaKeep(sa.coverUrl)) jobs.push(cachePut('saison:'+s.id+':'+(sa.dir||sa.num), sa.coverUrl)); }); (s.episodes||[]).forEach(e=>{ if(e && mediaKeep(e.coverUrl)) jobs.push(cachePut('ep:'+e.id, e.coverUrl)); }); }); await Promise.all(jobs); }
 async function restoreCovers(){ let changed=false; const jobs=[]; const grab=(obj,key)=>{ if(obj && (!obj.coverUrl || obj.coverUrl.indexOf('blob:')===0)){ jobs.push((async()=>{ const v=await cacheGet(key); if(mediaKeep(v)){ obj.coverUrl=v; changed=true; } })()); } }; (S.series||[]).forEach(s=>{ if(!s) return; grab(s,'serie:'+s.id); (s.saisons||[]).forEach(sa=>grab(sa,'saison:'+s.id+':'+(sa.dir||sa.num))); (s.episodes||[]).forEach(e=>grab(e,'ep:'+e.id)); }); await Promise.all(jobs); return changed; }
 let S;
+const INTER_MODES=['off','upfront','onfly']; // off=écoute simple, upfront=composer d'abord (défaut), onfly=choix au fil de l'eau
+function normalizeInterMode(s){ if(!s) return; if(INTER_MODES.indexOf(s.interMode)<0){ s.interMode = s.inter ? 'upfront' : 'off'; } delete s.inter; } // migration ancien booléen S.inter
 function load(){
   try{ const s = JSON.parse(storeGet()||'null'); if(s){ s.played=s.played||[];
     // les blob:/data: média de l'ancien chargement sont morts ou trop gros : on les purge pour retomber sur pastille image embarquée / cartoon de catégorie
     (s.series||[]).forEach(x=>{ if(x && mediaMort(x.coverUrl)) x.coverUrl=null; (x.saisons||[]).forEach(sa=>{ if(sa && mediaMort(sa.coverUrl)) sa.coverUrl=null; }); (x.episodes||[]).forEach(e=>{ if(e && mediaMort(e.coverUrl)) e.coverUrl=null; }); });
     (s.series||[]).forEach(x=>trierEpisodes(x)); // ordre des épisodes normalisé aussi depuis le cache local
     Object.keys(s.voices||{}).forEach(k=>{ if(mediaMort(s.voices[k])) delete s.voices[k]; });
+    normalizeInterMode(s);
     return s; } }catch(e){}
-  const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, inter:false, voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null, needReconnect:false};
+  const s = {profiles:[], pin: DEMO?'1234':null, guided:false, favs:[], dl:[], played:[], cat:'tout', mode:'parent', profil:null, interMode:'off', voices:{}, settings:{}, lang:'FR', series: DEMO?DEMO_SERIES:[], account:null, needReconnect:false};
   if(!s.profiles.length){
     s.profiles=[{id:'anelia',name:'Anélia',age:7,av:'cat'},{id:'mewen',name:'Méwen',age:2,av:'robot'}];
     s.settings={anelia:{antizap:'off',timer:90,barre:true,nav7:false,plus7:true,nuit:false}, mewen:{antizap:'off',timer:30,barre:false,nav7:false,plus7:false,nuit:false}};
@@ -668,7 +672,7 @@ function runPin(a){
 /* ===================== ACCUEIL ===================== */
 function allPlayed(s){ return s.episodes && s.episodes.length>0 && s.episodes.every(e=>S.played && S.played.includes(e.id)); }
 function visibleSerie(s){
-  if(S.inter && !s.interactif) return false; // mode choix : seules les histoires à choix
+  if(interOn() && !s.interactif) return false; // mode choix : seules les histoires à choix
   if(!S.profil) return true;
   const p=profil(), stt=st(p.id);
   if(S.cat!=='tout' && s.categorie!==S.cat) return false;
@@ -735,7 +739,9 @@ function renderCars(){
   document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openSerie(t.dataset.serie, t.dataset.saison? parseInt(t.dataset.saison,10) : null)); // même présentation en mode choix et en mode simple ; tuile de saison -> openSerie filtré
   document.querySelectorAll('.badge.heart').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.fav; const i=S.favs.indexOf(id); if(i>=0)S.favs.splice(i,1); else S.favs.push(id); save(); renderCars(); });
 }
-function toggleInter(){ S.inter=!S.inter; save(); document.body.classList.toggle('inter',S.inter); $('btn-inter').classList.toggle('inter-on',S.inter); renderCars(); }
+function interOn(){ return S.interMode!=='off'; }
+function syncInterUI(){ document.body.classList.toggle('inter', interOn()); const b=$('btn-inter'); if(b){ b.classList.toggle('inter-on', S.interMode==='upfront'); b.classList.toggle('inter-onfly', S.interMode==='onfly'); b.title = S.interMode==='onfly' ? 'Mode choix au fil de l\u2019eau — clique pour revenir à l\u2019écoute simple' : (S.interMode==='upfront' ? 'Mode choix composer d\u2019abord — clique pour passer au fil de l\u2019eau' : 'Nos histoires à choix (mode interactif)'); } }
+function toggleInter(){ const cur = INTER_MODES.indexOf(S.interMode)>=0 ? S.interMode : 'off'; S.interMode = INTER_MODES[(INTER_MODES.indexOf(cur)+1)%INTER_MODES.length]; save(); syncInterUI(); renderCars(); } // cycle : écoute simple -> composer d'abord -> au fil de l'eau -> écoute simple
 
 /* ===================== SÉRIE / ÉPISODES ===================== */
 let curSerie=null, curSaison=null;
@@ -874,7 +880,7 @@ function openEpisode(serie, epId){
   const now=Date.now();
   if(az>0 && lastOpenAt && (now-lastOpenAt)/1000 < az && curEp){ toast('Encore un peu avant de changer d\'histoire !'); return; }
   lastOpenAt=now; curEp={serie,ep};
-  if(ep.type==='interactif' && S.inter){ openInter(serie, ep); return; } // mode choix uniquement
+  if(ep.type==='interactif' && interOn()){ openInter(serie, ep); return; } // mode choix uniquement
   $('ptitle').textContent=serie.titre+' — '+ep.titre;
   const cov = serie.coverUrl ? 'background-image:url('+serie.coverUrl+')' : 'background:linear-gradient(135deg,'+serie.gradient[0]+','+serie.gradient[1]+')';
   $('pcover').style.cssText=cov;
@@ -972,7 +978,7 @@ let interState=null, interFrom='s-home', interWaitPlay=false;
 let setupState=null, finTimer=null; // mode « choix au début » (façon Lunii) : setupState={ep,path:[],node,branches,cap,playing,pathIdx}
 function openInter(serie, ep){
   const cur=document.querySelector('.screen.on'); interFrom=cur?cur.id:'s-home';
-  interState={serie,ep,node:ep.start||'s1'};
+  interState={serie,ep,node:ep.start||'s1',mode:interOn()?S.interMode:'upfront'};
   carState=null; setupState=null; if(finTimer){ clearTimeout(finTimer); finTimer=null; }
   interWaitPlay=true; // pas de démarrage auto : bouton play requis (geste utilisateur pour l'audio)
   show('s-inter');
@@ -980,6 +986,7 @@ function openInter(serie, ep){
 }
 function renderInterIntro(){ // écran d'entrée de l'épisode interactif : aucun texte affiché, attente du play
   const n=interState.ep.nodes[interState.node]; if(!n) return;
+  const it=$('inter-title'); if(it) it.textContent = interState.mode==='onfly' ? 'Histoire à choix — choisis au fil de l\u2019eau' : 'Histoire à choix — choisis d\u2019abord, écoute ensuite';
   const s=interState.serie;
   const cov = s.coverUrl ? 'background-image:url('+s.coverUrl+')' : 'background:linear-gradient(135deg,'+(s.gradient?s.gradient[0]:'#4d8dff')+','+(s.gradient?s.gradient[1]:'#262640')+')';
   $('scene').style.cssText=cov+';min-height:140px;';
@@ -1077,6 +1084,17 @@ function onNodeEnded(n){
     finTimer=setTimeout(()=>{ finTimer=null; if(interState) closeInter(); }, 2500);
     return;
   }
+  // mode « au fil de l'eau » : nœud terminé -> ses choix sont proposés maintenant (carrousel), nœud à 1 choix enchaîné seul, FIN termine l'épisode
+  const chs=n.choix||[];
+  if(/FIN\b/.test(n.texte||'') || chs.length===0){
+    markPlayed(interState.ep.id);
+    $('choix').innerHTML='<div class="empty">✨ FIN — l\'histoire est terminée ✨</div>';
+    if(finTimer) clearTimeout(finTimer);
+    finTimer=setTimeout(()=>{ finTimer=null; if(interState) closeInter(); }, 2500);
+    return;
+  }
+  if(chs.length===1 && interState.ep.nodes[chs[0].to]){ interState.node=chs[0].to; renderNode(); return; }
+  showCarrousel(chs, ch=>{ if(!interState) return; interState.node=ch.to; renderNode(); });
 }
 /* Carrousel d'icônes (images) défilant de droite à gauche. La voix annonce chaque icône arrêtée au centre. */
 let carState=null;
@@ -1206,7 +1224,7 @@ function seekInter(v){
 function setInterBtn(){ const b=$('ibtn'); if(!b) return; b.className=interPlaying?'pause':'play'; $('iicon').innerHTML=interPlaying?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5l12 7-12 7z"/>'; }
 function toggleInterPlay(){
   if(!interState) return;
-  if(interWaitPlay){ startSetup(); return; } // premier appui sur play : on démarre la sélection des choix au début (façon Lunii), puis la lecture enchaîne
+  if(interWaitPlay){ if(interState.mode==='onfly'){ interWaitPlay=false; renderNode(); } else startSetup(); return; } // 1er appui : upfront = sélection des choix au début (façon Lunii), onfly = lecture directe du nœud
   interPlaying=!interPlaying; setInterBtn();
   if(!interPlaying){ // pause : le son est coupé, le curseur figé (voir interTickFn)
     if(waActive) waPause(); // WebAudio : source stoppée, offset conservé
@@ -1669,6 +1687,7 @@ try{
   migrateAvatars();
   buildTimer();
   renderProfils();
+  syncInterUI();
   renderCats(); renderCars();
   show('s-profils');
   restoreCovers().then(ch=>{ if(ch){ save(); renderCats(); renderCars(); renderSettingsScreens(); } }).catch(()=>{}); // bonnes images dès le 1er affichage, restaurées depuis CacheStorage (pas depuis le réseau)
